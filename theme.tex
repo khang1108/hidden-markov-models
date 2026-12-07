@@ -1,0 +1,118 @@
+% CambridgeUS adaptation of the user-provided slides.zip.
+% Original background.png and RGB palette from slides/customize.tex.
+% Supports XeLaTeX, LuaLaTeX, and pdfLaTeX (Vietnamese T5).
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setsansfont{DejaVu Sans}
+  \setmonofont{DejaVu Sans Mono}
+\fi
+\usepackage{amsmath,amssymb,booktabs,array,mathtools}
+\usepackage{graphicx,tikz,listings}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usetheme{CambridgeUS}
+\definecolor{PROFMATgreen}{RGB}{0,138,163}
+\definecolor{UFTgreen}{RGB}{0,137,124}
+\definecolor{UFTblue}{RGB}{0,84,132}
+\definecolor{UFTyellow}{RGB}{253,185,46}
+\definecolor{UFTgray}{RGB}{132,134,136}
+% Semantic colors preserve meaning of original HMM diagrams.
+\colorlet{Navy}{UFTblue}
+\colorlet{Blue}{UFTblue}
+\colorlet{Teal}{UFTgreen}
+\colorlet{Gold}{UFTyellow}
+\definecolor{Ink}{HTML}{182429}
+\definecolor{Muted}{HTML}{53646A}
+\colorlet{Pale}{UFTgray!10!white}
+\colorlet{Mint}{UFTgreen!13!white}
+\colorlet{Cream}{UFTyellow!22!white}
+\colorlet{Line}{UFTgray!40!white}
+\colorlet{GoldEdge}{UFTgreen}
+\colorlet{GoldText}{UFTgreen}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=UFTgreen}
+\setbeamercolor*{palette primary}{fg=black,bg=PROFMATgreen}
+\setbeamercolor*{palette secondary}{fg=white,bg=UFTblue}
+\setbeamercolor*{palette tertiary}{fg=black,bg=UFTgreen}
+\setbeamercolor*{palette quaternary}{fg=white,bg=black}
+\setbeamercolor{section in toc}{fg=black,bg=white}
+\setbeamercolor{frametitle}{bg=UFTgray!20,fg=UFTgreen}
+\setbeamerfont{frametitle}{size=\large,series=\mdseries}
+\setbeamercolor{titlelike}{fg=white,bg=UFTblue}
+\setbeamercolor{title}{fg=white,bg=UFTblue}
+\setbeamercolor{subtitle}{fg=white,bg=UFTblue}
+\setbeamercolor{block title}{bg=UFTgreen,fg=white}
+\setbeamercolor{block body}{bg=UFTgray!10,fg=black}
+\setbeamercolor{alerted text}{fg=UFTblue}
+\setbeamertemplate{blocks}[default]
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\textcolor{UFTgreen}{\rule{.8ex}{.8ex}}}
+\setbeamertemplate{itemize subitem}{\textcolor{PROFMATgreen}{\rule{.55ex}{.55ex}}}
+\setbeamersize{text margin left=.8cm,text margin right=.8cm}
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{section in toc}[sections numbered]
+% Same background asset as provided theme.
+\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{img/general/background.png}}
+% Original CambridgeUS top navigation, customized for the two presenters.
+\setbeamercolor{section in head/foot}{bg=UFTgreen,fg=white}
+\setbeamercolor{subsection in head/foot}{bg=PROFMATgreen,fg=white}
+\setbeamerfont{section in head/foot}{size=\scriptsize}
+\setbeamerfont{subsection in head/foot}{size=\scriptsize}
+\newcommand{\owner}{NHÓM HMM}
+\newcommand{\sourcehint}{}
+\newcommand{\setowner}[1]{\renewcommand{\owner}{#1}}
+\newcommand{\setsource}[1]{\renewcommand{\sourcehint}{#1}}
+\setbeamercolor{author in head/foot}{bg=UFTgreen,fg=white}
+\setbeamercolor{title in head/foot}{bg=UFTblue,fg=white}
+\setbeamercolor{date in head/foot}{bg=UFTgreen,fg=white}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.27\paperwidth,ht=2.5ex,dp=1.1ex,center]{author in head/foot}\scriptsize\owner\end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.53\paperwidth,ht=2.5ex,dp=1.1ex,center]{title in head/foot}\scriptsize\insertshorttitle\ifdefempty{\sourcehint}{}{\enspace|\enspace\sourcehint}\end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.20\paperwidth,ht=2.5ex,dp=1.1ex,center]{date in head/foot}\scriptsize\insertframenumber{} / \inserttotalframenumber\end{beamercolorbox}%
+  }\vskip0pt%
+}
+\newcommand{\tagline}[1]{{\color{Navy}\small\bfseries #1\par}\vspace{.12cm}}
+\newcommand{\takeaway}[1]{\vspace{.12cm}\begin{beamercolorbox}[wd=\linewidth,sep=.13cm]{block body}\small\textbf{\textcolor{Navy}{Ý chính:}} #1\end{beamercolorbox}}
+\newcommand{\metric}[2]{\begin{beamercolorbox}[wd=\linewidth,sep=.2cm]{block body}{\color{Blue}\LARGE\bfseries #1}\par\small #2\end{beamercolorbox}}
+\newcommand{\softbox}[2]{\begin{beamercolorbox}[wd=\linewidth,sep=.16cm]{block body}\textbf{#1}\par\small #2\end{beamercolorbox}}
+\newcommand{\headingline}[1]{\textcolor{Navy}{\bfseries #1}\par\vspace{.1cm}}
+\newcommand{\R}{\mathrm{R}}
+\newcommand{\Ssun}{\mathrm{S}}
+\newcommand{\U}{\mathrm{U}}
+\newcommand{\bel}{b}
+\newcommand{\p}{\mathbb P}
+\tikzset{hidden/.style={circle,draw=Blue,fill=Pale,text=Navy,thick,minimum size=9mm,inner sep=1pt},obs/.style={rounded corners=2pt,draw=GoldEdge,fill=Cream,text=Ink,thick,minimum width=10mm,minimum height=7.5mm,inner sep=2pt},arr/.style={-{Latex[length=2.1mm]},thick,draw=Blue},em/.style={-{Latex[length=2mm]},thick,draw=GoldEdge},flowstep/.style={rounded corners=2pt,draw=Line,fill=Pale,minimum width=2.65cm,minimum height=1cm,align=center,inner sep=3pt},labeltext/.style={font=\scriptsize,text=Muted,align=center}}
+\newcommand{\chain}[1][4]{\begin{tikzpicture}[node distance=1.45cm]\foreach \i in {1,...,#1}{\node[hidden] (x\i) at ({(\i-1)*2.05},0) {$X_{\i}$};}\foreach \i in {2,...,#1}{\pgfmathtruncatemacro{\j}{\i-1}\draw[arr] (x\j)--(x\i);}\end{tikzpicture}}
+\newcommand{\hmmgraph}{\begin{tikzpicture}\foreach \i in {1,...,4}{\node[hidden] (x\i) at ({(\i-1)*2.2},0) {$X_{\i}$};\node[obs] (e\i) at ({(\i-1)*2.2},-1.35) {$E_{\i}$};\draw[em](x\i)--(e\i);}\foreach \i in {2,...,4}{\pgfmathtruncatemacro{\j}{\i-1}\draw[arr](x\j)--(x\i);}\node[labeltext,anchor=east] at (-.63,0) {Hidden\\states};\node[labeltext,anchor=east] at (-.63,-1.35) {Evidence};\node[labeltext] at (1.1,.48) {Transition};\node[labeltext,anchor=west] at (.35,-.67) {Emission};\end{tikzpicture}}
+\newcommand{\beliefbar}[3]{\begin{tikzpicture}[x=1cm,y=1cm]\path[use as bounding box] (-2.8,-.05) rectangle (8,.46);\node[anchor=east,font=\small,text=Ink] at (-.12,.19) {#1};\fill[Blue] (0,0) rectangle ({5*#2},.38);\fill[Gold] ({5*#2},0) rectangle (5,.38);\node[anchor=west,font=\small,text=Ink] at (5.13,.19) {#3};\end{tikzpicture}}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,keywordstyle=\color{Blue}\bfseries,commentstyle=\color{Muted},stringstyle=\color{Teal},showstringspaces=false,columns=fullflexible,keepspaces=true,frame=single,rulecolor=\color{Line},backgroundcolor=\color{Pale},xleftmargin=3pt,xrightmargin=3pt,breaklines=true}
+
+% Centered title bar, as in the supplied CambridgeUS theme.
+\setbeamertemplate{title page}{%
+  \vfill
+  \begin{beamercolorbox}[sep=8pt,center,rounded=false]{title}
+    {\Large\bfseries\inserttitle\par}
+    \vspace{.15cm}
+    {\small\insertsubtitle\par}
+  \end{beamercolorbox}
+  \vspace{.22cm}
+  \begin{center}
+    {\small\insertauthor\par}\vspace{.24cm}
+    {\small\insertinstitute\par}\vspace{.23cm}
+    {\scriptsize\insertdate\par}
+  \end{center}
+  \vfill
+}
+\newcommand{\cover}[3]{%
+  \begin{frame}
+  \begingroup
+  \title{#2}\subtitle{#3}
+  \titlepage
+  \endgroup
+  \note{Giới thiệu chủ đề, thành viên và mục tiêu của bài trình bày.}
+  \end{frame}}

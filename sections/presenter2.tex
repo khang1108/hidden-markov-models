@@ -1,0 +1,369 @@
+\setowner{02 / INFERENCE \& DEMO}
+\setsource{CS188 SP25, Lec. 19}
+\section{Inference, Visualization \& Live Demo}
+
+% 12 (Slide 1 - 1.5 phut)
+\begin{frame}{Filtering: hôm nay trời có mưa không?}
+\tagline{Ta không thấy thời tiết, chỉ thấy người đồng nghiệp có mang ô hay không.
+Cần tính $b_t(x) = P(X_t = x \mid e_{1:t})$.}
+\begin{columns}[T,onlytextwidth]
+\column{.58\textwidth}
+\softbox{1. Predict: qua một ngày mới}{%
+$b'_{t+1}(x') = \sum_{x} P(x' \mid x)\, b_t(x)$\\[2pt]
+Dùng ma trận chuyển $A$. Chưa có quan sát mới nên niềm tin
+dàn đều hơn, kém chắc chắn hơn.}\par\vspace{.12cm}
+\softbox{2. Update: nhìn thấy bằng chứng $e_{t+1}$}{%
+$b_{t+1}(x') \propto P(e_{t+1} \mid x')\, b'_{t+1}(x')$\\[2pt]
+Nhân với xác suất phát xạ $B$: trạng thái nào giải thích quan sát tốt hơn
+thì được tăng trọng số.}\par\vspace{.12cm}
+\softbox{3. Normalize}{%
+Chia cho tổng để $\sum_x b_{t+1}(x) = 1$.}
+\column{.38\textwidth}
+\centering
+\begin{tikzpicture}
+\node[flowstep,minimum width=3.3cm] (b) at (0,3.1)
+  {$b_t$\\\scriptsize niềm tin sau ngày $t$};
+\node[flowstep,minimum width=3.3cm,fill=Cream] (p) at (0,1.55)
+  {$b'_{t+1}$\\\scriptsize \texttt{b @ A}};
+\node[flowstep,minimum width=3.3cm,fill=Mint] (n) at (0,0)
+  {$b_{t+1}$\\\scriptsize \texttt{b * B[:, e]}, rồi chuẩn hóa};
+\draw[arr] (b) -- node[right,font=\scriptsize]{Predict} (p);
+\draw[arr,draw=Teal] (p) -- node[right,font=\scriptsize]{Update} (n);
+\draw[arr,draw=Muted,dashed] (n.west) -- ++(-.45,0) |-
+  node[pos=.25,left,font=\scriptsize]{$t{+}1$} (b.west);
+\end{tikzpicture}
+\par\vspace{.2cm}
+\small $b_t$ đã tóm tắt toàn bộ $e_{1:t}$, nên mỗi bước chỉ tốn
+$O(N^2)$ và không cần lưu lại quá khứ.
+\end{columns}
+\note{%
+Nối từ người 1: A, B, pi đã có. Câu hỏi bây giờ là cập nhật niềm tin
+mỗi ngày. Chỉ vào vòng lặp bên phải: Predict làm mất chắc chắn, Update
+lấy lại chắc chắn nhờ quan sát.}
+\end{frame}
+
+% 13 (Slide 2 - 2 phut)
+\begin{frame}{Ví dụ Weather HMM: 5 ngày quan sát}
+\tagline{Quan sát: ô, ô, \textbf{không ô}, ô, ô}
+\begin{columns}[T,onlytextwidth]
+\column{.27\textwidth}
+\headingline{Mô hình}
+\small
+$X_t \in \{\text{Mưa}, \text{Nắng}\}$,\; $\pi = (0.5,\,0.5)$
+\par\vspace{.18cm}
+$A$: thời tiết giữ nguyên\\
+với xác suất $0.7$
+\par\vspace{.08cm}
+\begin{tabular}{@{}l|cc@{}}
+ & Mưa & Nắng \\\hline
+Mưa & 0.7 & 0.3 \\
+Nắng & 0.3 & 0.7
+\end{tabular}
+\par\vspace{.18cm}
+$B$: xác suất thấy ô\\[2pt]
+$P(\text{ô}\mid\text{Mưa}) = 0.9$\\
+$P(\text{ô}\mid\text{Nắng}) = 0.2$
+\column{.70\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{%
+img/generated/weather_filtering.png}
+\par\vspace{.05cm}
+\raggedright\small
+\textcolor{Gold!80!black}{\textbf{Vòng vàng}}: sau Predict \quad
+\textcolor{Blue}{\textbf{Chấm xanh}}: sau Update\\
+Ngày 3 không thấy ô: $P(\text{Mưa})$ từ $65\%$ giảm còn $19\%$. Hai ngày
+có ô sau đó kéo lại lên $87\%$.
+\end{columns}
+\note{%
+Đi lần lượt từng ngày. Hỏi lớp trước khi nói ngày 3: không thấy ô thì
+P(Mưa) thay đổi ra sao? Chỉ ra đường vàng luôn kéo về 50 phần trăm
+(Predict), đường xanh nhảy theo quan sát (Update).}
+\end{frame}
+
+% 14 (Slide 3 - 2.5 phut)
+\begin{frame}[fragile]{Code Filtering và tính tay ngày 2}
+\tagline{Notebook \texttt{demo\_presenter2.ipynb}, phần 1}
+\begin{columns}[T,onlytextwidth]
+\column{.50\textwidth}
+\begin{lstlisting}
+A = np.array([[0.7, 0.3], [0.3, 0.7]])
+B = np.array([[0.9, 0.1], [0.2, 0.8]])
+obs = [0, 0, 1, 0, 0]   # 0 = umbrella, 1 = none
+
+b = np.array([0.5, 0.5])        # [Rain, Sun]
+for t, e in enumerate(obs):
+    if t > 0:
+        b = b @ A               # Predict
+    b = b * B[:, e]             # Update
+    b = b / b.sum()             # Normalize
+\end{lstlisting}
+\vspace{.05cm}
+\scriptsize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Ngày & 1 & 2 & 3 & 4 & 5\\
+Quan sát & ô & ô & không & ô & ô\\
+$P(\text{Mưa}\mid e_{1:t})$ & .818 & .883 & .191 & .731 & .867\\
+\bottomrule
+\end{tabular}
+\column{.46\textwidth}
+\softbox{Ngày 1 (thấy ô)}{%
+$(0.5\cdot0.9,\ 0.5\cdot0.2) = (0.45,\ 0.10)$\\
+$\Rightarrow b_1 = (0.818,\ 0.182)$}\par\vspace{.1cm}
+\softbox{Ngày 2, Predict}{%
+$0.818\cdot0.7 + 0.182\cdot0.3 = 0.627$\\
+$\Rightarrow b'_2 = (0.627,\ 0.373)$}\par\vspace{.1cm}
+\softbox{Ngày 2, Update (thấy ô)}{%
+$(0.627\cdot0.9,\ 0.373\cdot0.2) = (0.565,\ 0.075)$\\
+$\Rightarrow b_2 = 0.565 / 0.640 = \mathbf{0.883}$}
+\end{columns}
+\note{%
+Chạy cell phần 1. Kết quả in ra trùng với bảng và với biểu đồ slide
+trước. Nếu còn thời gian, đổi obs thành [1, 1, 1, 1] và chạy lại.}
+\end{frame}
+
+% 15 (Slide 4 - 3 phut)
+\begin{frame}{Forward Algorithm: xác suất của cả chuỗi quan sát}
+\tagline{Tính $P(e_{1:T})$, ví dụ để so sánh mô hình nào giải thích dữ liệu
+tốt hơn (nhận dạng giọng nói)}
+\begin{columns}[T,onlytextwidth]
+\column{.40\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{%
+img/generated/forward_complexity.png}
+\column{.57\textwidth}
+\small
+\textbf{Vét cạn:} cộng xác suất của mọi chuỗi trạng thái ẩn
+\[
+P(e_{1:T}) = \sum_{x_{1:T}} P(x_1)P(e_1\mid x_1)
+\prod_{t=2}^{T} P(x_t\mid x_{t-1})P(e_t\mid x_t)
+\]
+Có $N^T$ chuỗi. Với $N=10,\ T=15$: $10^{15}$ chuỗi.
+\par\vspace{.12cm}
+\textbf{Forward:} lưu $\alpha_t(x) = P(X_t = x,\ e_{1:t})$
+\begin{align*}
+\alpha_{t+1}(x') &= P(e_{t+1}\mid x') \textstyle\sum_x P(x'\mid x)\,\alpha_t(x)\\
+P(e_{1:T}) &= \textstyle\sum_x \alpha_T(x)
+\end{align*}
+Giống hệt Filtering nhưng \textbf{không chuẩn hóa}:
+\texttt{alpha = (alpha @ A) * B[:, e]}. Chi phí $O(TN^2)$.
+\end{columns}
+\vspace{.1cm}
+\small Chạy trên ví dụ thời tiết: cả hai cách đều ra $P(e_{1:5}) = 0.0343$.
+Với $T=16$: vét cạn $\approx 387$ ms, Forward $\approx 0.04$ ms.
+\note{%
+Chạy phần 2: forward\_naive và forward\_dp ra cùng 0.0343, rồi xem
+benchmark khi T tăng từ 4 lên 16. Lưu ý: chuỗi dài thì alpha rất nhỏ,
+thực tế phải chuẩn hóa từng bước hoặc tính bằng log.}
+\end{frame}
+
+% 15a (Grid robot - mo hinh, ~1 phut)
+\begin{frame}{Ví dụ: robot trên lưới $4\times5$}
+\tagline{Cùng thuật toán Filtering, nhưng trạng thái là vị trí robot trên
+bản đồ}
+\begin{columns}[T,onlytextwidth]
+\column{.36\textwidth}
+\centering
+\includegraphics[width=\linewidth]{img/generated/grid_map.png}
+\par\raggedright\scriptsize
+Ô xám là vật cản. Mũi tên là đường đi thật (robot không biết).
+Tọa độ ghi theo (hàng, cột).
+\column{.61\textwidth}
+\small
+\textbf{Trạng thái:} 16 ô trống. Robot không biết mình bắt đầu ở đâu,
+nên prior đều $1/16$.
+\par\vspace{.1cm}
+\textbf{Di chuyển ($A$):} ra lệnh đi một hướng thì thành công với xác suất
+$0.8$, đứng yên với $0.2$. Hướng đó là tường thì đứng yên.
+\par\vspace{.1cm}
+\textbf{Cảm biến ($B$):} báo 4 bit có tường hay không ở hướng N, E, S, W.
+Mỗi bit sai với xác suất $0.1$. Gọi $d$ là số bit khác với bản đồ tại ô $x$:
+\[
+P(e\mid x) = 0.9^{\,4-d}\cdot 0.1^{\,d}
+\qquad
+\begin{array}{c|ccc}
+d & 0 & 1 & 2\\\hline
+P(e\mid x) & 0.656 & 0.073 & 0.008
+\end{array}
+\]
+\softbox{Tính tay $t=1$: cảm biến báo tường N, S}{%
+Có 4 ô khớp cả 4 bit ($d=0$): (0,1), (0,3), (2,3), (3,1). Sau chuẩn hóa
+mỗi ô được $24\%$. Ô (0,2) sai 1 bit nên chỉ còn $2.7\%$.}
+\end{columns}
+\note{%
+Nhấn mạnh: đây vẫn là vòng lặp Predict, Update của slide đầu, chỉ khác
+là có 16 trạng thái thay vì 2. Ma trận A phụ thuộc lệnh di chuyển.}
+\end{frame}
+
+% 15b (Grid robot - tung buoc, ~2 phut)
+\begin{frame}{Robot trên lưới: Predict và Update từng bước}
+\tagline{Số trong ô là $P(\text{robot ở ô đó})$ tính bằng \%. Khung đỏ là vị
+trí thật.}
+\centering
+\includegraphics[width=\textwidth,height=.66\textheight,keepaspectratio]{%
+img/generated/grid_filtering_steps.png}
+\par\vspace{.05cm}
+\begin{columns}[T,onlytextwidth]
+\column{.31\textwidth}\scriptsize
+\textbf{$t=1$:} 4 ô cùng có tường trên và dưới, chưa phân biệt được.
+\column{.33\textwidth}\scriptsize
+\textbf{$t=2$:} Predict đẩy xác suất sang Đông một ô. Chỉ ô (3,2) có
+tường E và S nên lên $88\%$.
+\column{.31\textwidth}\scriptsize
+\textbf{$t=3$:} Đi lên Bắc, cảm biến chỉ thấy tường W. Ô (2,2) đạt
+$99\%$.
+\end{columns}
+\note{%
+Đi theo từng cột: hàng trên là Predict, hàng dưới là Update. Ví dụ
+Predict ô (3,2) ở t=2: 0.24 x 0.8 (từ ô (3,1) đi sang) + 0.003 (ô (3,2)
+đụng tường nên đứng yên) = 0.195. Chuyển ý: 16 ô thì tính chính xác
+được, lưới 100 x 100 thì không, nên cần Particle Filter.}
+\end{frame}
+
+% 16 (Slide 5 - 2 phut)
+\begin{frame}[fragile]{Particle Filtering: khi có quá nhiều trạng thái}
+\tagline{Robot trên lưới $100\times100$: $N = 10^4$ trạng thái, ma trận $A$ có
+$10^8$ phần tử. Tọa độ liên tục thì không liệt kê được.}
+\begin{columns}[T,onlytextwidth]
+\column{.40\textwidth}
+\softbox{Ý tưởng}{%
+Thay bảng xác suất bằng $M$ hạt. Mỗi hạt là một giả thuyết
+\textit{"robot đang ở đây"}. Chỗ nào nhiều hạt thì xác suất cao.}
+\par\vspace{.12cm}
+\softbox{Chi phí}{%
+$O(M)$ mỗi bước, không phụ thuộc kích thước bản đồ.
+Demo dùng $M = 200$.}
+\column{.57\textwidth}
+\small
+\begin{tabular}{@{}p{1.6cm}p{3.5cm}p{2.1cm}@{}}
+\toprule
+\textbf{Bước} & \textbf{Làm gì} & \textbf{Tương ứng}\\
+\midrule
+Propagate & Dịch mỗi hạt theo lệnh di chuyển, cộng nhiễu & Predict\\
+Weight & $w_i = P(z \mid x_i)$: hạt khớp cảm biến thì nặng & Update\\
+Resample & Bốc lại $M$ hạt theo $w_i$: hạt nặng được nhân bản, hạt nhẹ bị loại & Normalize\\
+\bottomrule
+\end{tabular}
+\end{columns}
+\vspace{.12cm}
+\begin{lstlisting}
+particles += u + rng.normal(0, sigma_m, particles.shape)   # Propagate
+w = sensor_likelihood(particles, z); w /= w.sum()          # Weight
+particles = particles[rng.choice(M, size=M, p=w)]          # Resample
+\end{lstlisting}
+\note{%
+Ví dụ cho dễ hình dung: 200 người cùng đoán vị trí robot. Ai đoán khớp
+với số đo cảm biến thì được nhân bản, ai đoán sai thì bị loại. Nhấn mạnh
+3 bước này chính là Predict, Update, Normalize của slide đầu.}
+\end{frame}
+
+% 17 (Slide 6 - 3 phut)
+\begin{frame}{Demo: định vị robot trong phòng $10\,\mathrm{m}\times10\,\mathrm{m}$}
+\tagline{Notebook \texttt{demo\_presenter2.ipynb}, phần 3}
+\centering
+\includegraphics[width=\textwidth,height=.47\textheight,keepaspectratio]{%
+img/generated/robot_pf_steps.png}
+\par\vspace{.08cm}
+\begin{columns}[T,onlytextwidth]
+\column{.32\textwidth}\softbox{Trạng thái $X_t$}{%
+Tọa độ $(x, y)$ của robot. Lúc đầu không biết, nên rải 200 hạt đều khắp
+phòng.}
+\column{.32\textwidth}\softbox{Quan sát $E_t$}{%
+Khoảng cách tới 4 mốc ở góc phòng, nhiễu $\sigma = 0.8$ m. Di chuyển có
+nhiễu $0.22$ m.}
+\column{.32\textwidth}\softbox{Kết quả}{%
+Sai số ước lượng giảm từ $4.2$ m xuống khoảng $0.15$ m sau 5 bước,
+và giữ ổn định khi robot di chuyển.}
+\end{columns}
+\note{%
+Bấm Play animation, im lặng vài giây cho lớp xem đám hạt co lại quanh
+ngôi sao đỏ. Sau đó đổi N\_PARTICLES = 20 và chạy lại: hạt ít thì ước
+lượng dao động và có thể lạc khỏi robot.}
+\end{frame}
+
+% 18 (Slide 7 - 1.5 phut)
+\begin{frame}{Mở rộng: Dynamic Bayesian Network (DBN)}
+\tagline{HMM có một biến ẩn và một cảm biến. Bài toán thật thường có nhiều.}
+\begin{columns}[T,onlytextwidth]
+\column{.50\textwidth}
+\centering
+\begin{tikzpicture}[scale=.82,transform shape]
+\node[labeltext,anchor=east,font=\small\bfseries,text=Navy]
+  at (-.25,2.15) {HMM};
+\node[hidden,minimum size=7.6mm] (hx1) at (.85,2.65) {$X_t$};
+\node[hidden,minimum size=7.6mm] (hx2) at (3.25,2.65) {$X_{t+1}$};
+\node[obs,minimum width=8mm,minimum height=6.2mm]
+  (he1) at (.85,1.60) {$E_t$};
+\node[obs,minimum width=8mm,minimum height=6.2mm]
+  (he2) at (3.25,1.60) {$E_{t+1}$};
+\draw[arr](hx1)--(hx2);\draw[em](hx1)--(he1);\draw[em](hx2)--(he2);
+
+\draw[Line,dashed] (-1.2,1.10)--(4.2,1.10);
+
+\node[labeltext,anchor=east,font=\small\bfseries,text=Teal]
+  at (-.25,-.58) {DBN};
+\node[hidden,minimum size=8.2mm,font=\scriptsize]
+  (p1) at (.85,0) {$\mathrm{Pos}_t$};
+\node[hidden,minimum size=8.2mm,font=\scriptsize]
+  (v1) at (.85,-1.18) {$\mathrm{Vel}_t$};
+\node[hidden,minimum size=8.2mm,font=\scriptsize]
+  (p2) at (3.25,0) {$\mathrm{Pos}_{t+1}$};
+\node[hidden,minimum size=8.2mm,font=\scriptsize]
+  (v2) at (3.25,-1.18) {$\mathrm{Vel}_{t+1}$};
+\node[obs,minimum width=9mm,minimum height=5.8mm,font=\scriptsize]
+  (s1) at (1.95,.66) {Khoảng cách};
+\node[obs,minimum width=9mm,minimum height=5.8mm,font=\scriptsize]
+  (s2) at (1.95,-1.84) {La bàn};
+\draw[arr](p1)--(p2);\draw[arr](v1)--(v2);\draw[arr](v1)--(p2);
+\draw[em](p1)--(s1);\draw[em](v1)--(s2);
+\end{tikzpicture}
+\column{.47\textwidth}
+\headingline{Đổi gì trong code robot?}
+\small
+\begin{itemize}
+\item Mỗi hạt lưu thêm vận tốc: $(x, y) \to (x, y, v_x, v_y)$.
+\item Propagate: $\text{pos} \mathrel{+}= \text{vel}\cdot\Delta t$ + nhiễu.
+\item Weight: nhân likelihood của hai cảm biến,
+$w = w_{\text{khoảng cách}} \times w_{\text{la bàn}}$
+(độc lập khi biết trạng thái).
+\end{itemize}
+Vòng lặp Propagate, Weight, Resample giữ nguyên.
+\par\vspace{.1cm}
+\headingline{Ứng dụng}
+Xe tự hành, SLAM, nhận dạng giọng nói, theo dõi bệnh nhân.
+\end{columns}
+\note{%
+Mở nhanh cell phần 4: chỉ thêm vx, vy vào mảng particles và nhân
+w\_dist * w\_heading. Không cần chạy lại animation.}
+\end{frame}
+
+% 19 (Slide 8 - 0.5 phut)
+\setsource{Tài liệu tham khảo}
+\begin{frame}{Tổng kết \& Q\&A}
+\small
+\begin{tabular}{@{}p{2.4cm}p{3.6cm}p{2.5cm}p{4.3cm}@{}}
+\toprule
+\textbf{Thuật toán} & \textbf{Trả lời câu hỏi} & \textbf{Chi phí} & \textbf{Dùng khi}\\
+\midrule
+Filtering & $P(X_t \mid e_{1:t})$ & $O(N^2)$ mỗi bước & Ít trạng thái, rời rạc\\
+Forward & $P(e_{1:T})$ & $O(TN^2)$ & So sánh mô hình với dữ liệu\\
+Particle Filter & Xấp xỉ $P(X_t \mid e_{1:t})$ & $O(M)$ mỗi bước & Nhiều trạng thái hoặc liên tục\\
+\bottomrule
+\end{tabular}
+\par\vspace{.25cm}
+\headingline{Hạn chế}
+Giả định Markov bậc 1 (chỉ nhớ một bước trước). Particle Filter sai số
+lớn khi $M$ nhỏ.
+\par\vspace{.15cm}
+\headingline{Tài liệu \& code}
+\begin{itemize}
+\item Dan Klein \& Pieter Abbeel, \textit{CS188: Hidden Markov Models /
+Filtering}, UC Berkeley (SP25 Lec.~19).
+\item Notebook: \texttt{demo\_presenter2.ipynb}.
+\end{itemize}
+\vspace{.1cm}
+\centering{\color{Navy}\Huge\bfseries Q\&A}
+\note{%
+Đọc bảng theo hàng trong 30 giây rồi mời câu hỏi. Nếu được hỏi về
+Viterbi, smoothing hoặc Baum-Welch, chuyển sang slide Backup ở Appendix.}
+\end{frame}
