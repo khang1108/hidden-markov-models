@@ -16,7 +16,7 @@ CORAL = "#D94F3D"  # Highlight / Naive explosion / True robot
 INK = "#182429"
 PALE = "#F5F7F8"
 
-OUT_DIR = Path(__file__).resolve().parent / "img" / "generated"
+OUT_DIR = Path(__file__).resolve().parent / "slide" / "img" / "generated"
 
 plt.rcParams.update(
     {
