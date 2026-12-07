@@ -1,6 +1,6 @@
-\setowner{02 / INFERENCE \& DEMO}
+\setowner{Inference and Coding}
 \setsource{CS188 SP25, Lec. 19}
-\section{Inference, Visualization \& Live Demo}
+\section{Inference, Visualization \& Coding Session}
 
 % 12 (Slide 1 - 1.5 phut)
 \begin{frame}{Filtering: hôm nay trời có mưa không?}
@@ -336,34 +336,143 @@ Xe tự hành, SLAM, nhận dạng giọng nói, theo dõi bệnh nhân.
 Mở nhanh cell phần 4: chỉ thêm vx, vy vào mảng particles và nhân
 w\_dist * w\_heading. Không cần chạy lại animation.}
 \end{frame}
-
-% 19 (Slide 8 - 0.5 phut)
-\setsource{Tài liệu tham khảo}
-\begin{frame}{Tổng kết \& Q\&A}
+% 19 (Ung dung thuc te - tong quan, ~1 phut)
+\setsource{Ứng dụng thực tế}
+\begin{frame}{Ứng dụng thực tế: cùng một khung, khác $X$ và $E$}
+\tagline{Bài toán nào có trạng thái không quan sát được, thay đổi theo thời
+gian, và để lại dấu vết nhiễu thì đều mô hình được bằng HMM}
 \small
-\begin{tabular}{@{}p{2.4cm}p{3.6cm}p{2.5cm}p{4.3cm}@{}}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
 \toprule
-\textbf{Thuật toán} & \textbf{Trả lời câu hỏi} & \textbf{Chi phí} & \textbf{Dùng khi}\\
+\textbf{Lĩnh vực} & \textbf{Trạng thái ẩn $X_t$} & \textbf{Quan sát $E_t$} &
+\textbf{Câu hỏi / thuật toán}\\
 \midrule
-Filtering & $P(X_t \mid e_{1:t})$ & $O(N^2)$ mỗi bước & Ít trạng thái, rời rạc\\
-Forward & $P(e_{1:T})$ & $O(TN^2)$ & So sánh mô hình với dữ liệu\\
-Particle Filter & Xấp xỉ $P(X_t \mid e_{1:t})$ & $O(M)$ mỗi bước & Nhiều trạng thái hoặc liên tục\\
+Nhận dạng giọng nói & Âm vị đang phát & Đặc trưng âm thanh mỗi 10 ms &
+Từ nào khớp nhất? \textit{Forward}, Viterbi\\
+Bản đồ, gọi xe & Đoạn đường xe đang đi & Tọa độ GPS lệch vài mét &
+Xe đang ở đường nào? \textit{Filtering}, Viterbi\\
+Robot, xe tự hành & Vị trí, hướng, vận tốc & Lidar, camera, IMU &
+Robot ở đâu? \textit{Particle Filter}\\
+Xử lý ngôn ngữ & Từ loại (danh, động, \ldots) & Các từ trong câu &
+Gán nhãn từ loại: Viterbi\\
+Sinh học & Exon, intron, vùng giữa gen & Chuỗi nucleotide A, C, G, T &
+Gen nằm ở đâu? (GENSCAN)\\
 \bottomrule
 \end{tabular}
-\par\vspace{.25cm}
-\headingline{Hạn chế}
-Giả định Markov bậc 1 (chỉ nhớ một bước trước). Particle Filter sai số
-lớn khi $M$ nhỏ.
-\par\vspace{.15cm}
-\headingline{Tài liệu \& code}
-\begin{itemize}
-\item Dan Klein \& Pieter Abbeel, \textit{CS188: Hidden Markov Models /
-Filtering}, UC Berkeley (SP25 Lec.~19).
-\item Notebook: \texttt{demo\_presenter2.ipynb}.
-\end{itemize}
-\vspace{.1cm}
-\centering{\color{Navy}\Huge\bfseries Q\&A}
+\par\vspace{.2cm}
+Chỉ cần định nghĩa được $X$, $E$, $P(X_{t+1}\mid X_t)$ và $P(E_t\mid X_t)$;
+các thuật toán đã trình bày dùng lại nguyên vẹn.
 \note{%
-Đọc bảng theo hàng trong 30 giây rồi mời câu hỏi. Nếu được hỏi về
-Viterbi, smoothing hoặc Baum-Welch, chuyển sang slide Backup ở Appendix.}
+Đọc bảng theo cột: cái gì bị ẩn, cái gì đo được. Hai ví dụ tiếp theo đi
+sâu vào giọng nói và GPS. Viterbi (tìm chuỗi trạng thái khả dĩ nhất) có ở
+slide Backup nếu được hỏi.}
+\end{frame}
+
+% 20 (Nhan dang giong noi, ~1.5 phut)
+\setsource{Rabiner (1989)}
+\begin{frame}{Ví dụ thực tế 1: nhận dạng chữ số đọc bằng giọng nói}
+\tagline{Người dùng nói một chữ số. Máy phải đoán đó là ``một'', ``hai'' hay
+``ba''.}
+\centering
+\begin{tikzpicture}[
+  st/.style={hidden,minimum size=6.6mm,font=\scriptsize},
+  fr/.style={obs,minimum width=6.2mm,minimum height=5mm,font=\scriptsize},
+  loop/.style={-{Latex[length=1.6mm]},draw=Blue,thick,looseness=5}]
+% audio frames
+\node[labeltext,anchor=east,font=\scriptsize,text=Ink] at (-.35,1.9)
+  {\textbf{Âm thanh}\\khung 10 ms};
+\foreach \i in {1,...,8}{\node[fr] (f\i) at ({(\i-1)*.82},1.9) {$e_{\i}$};}
+% word HMM for "ba"
+\node[labeltext,anchor=east,font=\scriptsize,text=Ink] at (-.35,.55)
+  {\textbf{HMM của ``ba''}\\âm /b/ rồi /a/,\\3 trạng thái mỗi âm};
+\node[st] (b1) at (0,.55) {b$_1$};
+\node[st] (b2) at (1.1,.55) {b$_2$};
+\node[st] (b3) at (2.2,.55) {b$_3$};
+\node[st,fill=Mint] (a1) at (3.4,.55) {a$_1$};
+\node[st,fill=Mint] (a2) at (4.5,.55) {a$_2$};
+\node[st,fill=Mint] (a3) at (5.6,.55) {a$_3$};
+\foreach \u/\v in {b1/b2,b2/b3,b3/a1,a1/a2,a2/a3}{\draw[arr](\u)--(\v);}
+\foreach \s in {b1,b2,b3,a1,a2,a3}{\draw[loop] (\s.north west) to[out=110,in=70] (\s.north east);}
+% scoring
+\node[flowstep,minimum width=2.6cm,minimum height=.7cm,font=\scriptsize]
+  (m1) at (9.6,2.0) {$P(e_{1:T}\mid \text{``một''})$};
+\node[flowstep,minimum width=2.6cm,minimum height=.7cm,font=\scriptsize]
+  (m2) at (9.6,1.1) {$P(e_{1:T}\mid \text{``hai''})$};
+\node[flowstep,minimum width=2.6cm,minimum height=.7cm,font=\scriptsize,fill=Mint]
+  (m3) at (9.6,.2) {$P(e_{1:T}\mid \text{``ba''})$ lớn nhất};
+\draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m1.west);
+\draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m2.west);
+\draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m3.west);
+\end{tikzpicture}
+\par\vspace{.15cm}
+\begin{columns}[T,onlytextwidth]
+\column{.32\textwidth}\softbox{Trạng thái và quan sát}{%
+$X_t$: đang ở phần nào của âm nào. $E_t$: vector đặc trưng âm thanh của
+khung thứ $t$.}
+\column{.32\textwidth}\softbox{Mô hình}{%
+Mũi tên vòng: một âm có thể kéo dài nhiều khung, vì người nói nhanh hay
+chậm khác nhau.}
+\column{.32\textwidth}\softbox{Dùng Forward}{%
+Mỗi từ một HMM. Tính $P(e_{1:T}\mid\text{từ})$ bằng Forward, chọn từ có xác
+suất lớn nhất.}
+\end{columns}
+\note{%
+Đây là lý do slide Forward cần tính P(e\_{1:T}): để so sánh các mô hình.
+Hệ thống HMM kiểu này thống trị nhận dạng giọng nói từ thập niên 1980
+đến khoảng 2010. Ngày nay phần lớn hệ thống dùng mạng nơ-ron, nhưng ý
+tưởng căn chỉnh âm thanh theo thời gian vẫn còn.}
+\end{frame}
+
+% 21 (GPS map matching, ~1.5 phut)
+\setsource{Newson \& Krumm (2009)}
+\begin{frame}{Ví dụ thực tế 2: GPS trên ứng dụng bản đồ, gọi xe}
+\tagline{GPS trong phố lệch vài mét. Xe đang ở đường chính hay đường gom
+song song?}
+\begin{columns}[T,onlytextwidth]
+\column{.50\textwidth}
+\centering
+\begin{tikzpicture}[x=.93cm,y=1cm]
+% roads
+\draw[line width=5pt,draw=Line] (0,1.6) -- (5.6,1.6);
+\draw[line width=5pt,draw=Line] (0,.6) -- (5.6,.6);
+\draw[line width=5pt,draw=Line] (3.6,-.4) -- (3.6,2.6);
+\node[labeltext,anchor=west] at (5.65,1.6) {Đường chính};
+\node[labeltext,anchor=west] at (5.65,.6) {Đường gom};
+\node[labeltext,anchor=south] at (3.6,2.6) {Ngã tư};
+% true path on frontage road then turning up
+\draw[-{Latex[length=2mm]},very thick,draw=Teal,dashed]
+  (.3,.6) -- (3.6,.6) -- (3.6,2.4);
+% gps points
+\foreach \x/\y/\k in {.5/1.05/1,1.4/.95/2,2.3/1.2/3,3.15/.85/4,3.85/1.45/5,3.4/2.2/6}{
+  \fill[Gold] (\x,\y) circle (2.6pt);
+  \draw[Ink] (\x,\y) circle (2.6pt);
+  \node[font=\tiny,anchor=south] at (\x,\y+.06) {\k};}
+\end{tikzpicture}
+\par\vspace{.05cm}
+\scriptsize
+\textcolor{Gold!80!black}{\textbf{Chấm vàng}}: tọa độ GPS đo được.\quad
+\textcolor{Teal}{\textbf{Nét đứt}}: đường đi thật.\\
+Điểm 1--4 nằm giữa hai đường: nhìn từng điểm riêng lẻ thì không biết xe ở
+đường nào.
+\column{.47\textwidth}
+\softbox{$X_t$ và $E_t$}{%
+$X_t$: đoạn đường xe đang đi. $E_t$: tọa độ GPS tại thời điểm $t$.}
+\par\vspace{.1cm}
+\softbox{Emission $P(E_t\mid X_t)$}{%
+Phân phối chuẩn theo khoảng cách từ điểm GPS tới đoạn đường: càng gần
+càng có khả năng.}
+\par\vspace{.1cm}
+\softbox{Transition $P(X_{t+1}\mid X_t)$}{%
+Xe chỉ đổi đường ở chỗ có lối nối. Đường đi trên bản đồ phải dài xấp xỉ
+khoảng cách giữa hai điểm GPS.}
+\par\vspace{.1cm}
+\small Điểm 5, 6 cho thấy xe rẽ ở ngã tư; quay ngược lại, chuỗi điểm 1--4
+chỉ khớp với đường gom.
+\end{columns}
+\note{%
+Đây là bài toán map matching, dùng trong ứng dụng dẫn đường và gọi xe để
+tính quãng đường và hiển thị vị trí. Khi chạy thời gian thực thì dùng
+Filtering; khi xử lý lại cả chuyến đi thì dùng Viterbi để ra tuyến đường
+khả dĩ nhất.}
 \end{frame}
