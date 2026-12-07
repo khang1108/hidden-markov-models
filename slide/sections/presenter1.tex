@@ -244,8 +244,8 @@ Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
   \node[font=\scriptsize\bfseries,text=white] at (2.5,1.5) {0.76};
 }
 \only<3>{
-  \fill[csPurp] (1,1) rectangle ++(1,1); \node[font=\scriptsize,text=white] at (1.5,1.5) {0.04};
-  \fill[csPurp] (1,2) rectangle ++(1,1); \node[font=\scriptsize,text=white] at (1.5,2.5) {0.04};
+  \fill[csPurp] (1,0) rectangle ++(1,1); \node[font=\scriptsize,text=white] at (1.5,0.5) {0.07};
+  \fill[csPurp] (1,1) rectangle ++(1,1); \node[font=\scriptsize,text=white] at (1.5,1.5) {0.02};
   \fill[csRed] (2,1) rectangle ++(1,1);
   \fill[black] (2.5,1.5) circle (.32);
   \node[font=\scriptsize\bfseries,text=white] at (2.5,1.5) {0.89};
@@ -261,10 +261,24 @@ Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
 \column{.45\textwidth}
 \headingline{Ánh xạ vào bộ ba $(\pi, A, B)$}
 \begin{itemize}
-\item\small \textbf{Trạng thái ẩn $X_t$:} Ô con ma đang đứng trên lưới.
-\item\small \textbf{Transition $A$:} Ma thường đi theo chiều kim đồng hồ (76\%), đôi khi đi lệch hoặc đứng yên.
-\item\small \textbf{Emission $B$:} Màu cảm biến Sonar nhiễu (Đỏ = rất gần, Cam = gần, Xanh = xa).
+\item\scriptsize \textbf{Trạng thái ẩn $X_t$:} Ô con ma đang đứng trên lưới.
+\item\scriptsize \textbf{Transition $A$:} Ma đi theo chiều kim đồng hồ (76\%), đôi khi đi lệch hoặc đứng yên.
+\item\scriptsize \textbf{Emission $B$:} Màu cảm biến Sonar theo khoảng cách Manhattan $d$.
 \end{itemize}
+\vspace{.12cm}
+\onslide<3->{
+{\scriptsize\textbf{\textcolor{Navy}{Ví dụ bảng $B = P(\text{Màu}\mid d)$:}}\par\vspace{.06cm}}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Khoảng cách $d$} & \textbf{Đỏ} & \textbf{\textcolor{orange!85!black}{Cam}} & \textbf{Xanh}\\\midrule
+$d = 0\text{--}1$ (rất gần) & 0.80 & \textcolor{orange!85!black}{\textbf{0.15}} & 0.05\\
+$d = 2$ (gần) & 0.10 & \textcolor{orange!85!black}{\textbf{0.75}} & 0.15\\
+$d = 3$ (hơi xa) & 0.05 & \textcolor{orange!85!black}{\textbf{0.25}} & 0.70\\
+$d \ge 4$ (xa) & 0.02 & \textcolor{orange!85!black}{\textbf{0.08}} & 0.90\\\bottomrule
+\end{tabular}
+}
 \end{columns}
 \note{Bấm 3 bước trên lưới Ghostbusters: Bước 1 biết chắc 1.00 -> Bước 2 ma di chuyển làm bất định lan ra (0.76 và các ô tím 0.06) -> Bước 3 đo cảm biến viền Cam làm xác suất co gọn về 0.89!}
 \end{frame}
