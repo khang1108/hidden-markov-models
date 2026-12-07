@@ -4,23 +4,23 @@
 % ==============================================================================
 
 % ------------------------------------------------------------------------------
-% 1. TUY CHINH NHANH (QUICK CONFIG) — Sua thong tin chung & mau tai day
+% 1. QUICK CONFIG — Edit shared metadata & brand colors here
 % ------------------------------------------------------------------------------
-\newcommand{\owner}{Khang \& Trong}               % Chu o goc trai footer mac dinh
-\newcommand{\sourcehint}{}                        % Nguon tai lieu o giua footer
+\newcommand{\owner}{Khang \& Trong}               % Default left footer label
+\newcommand{\sourcehint}{}                        % Center footer source hint
 \newcommand{\ThemeBackgroundImg}{img/general/background.png}
-\newcommand{\ThemeTakeawayLabel}{Ý chính:}
+\newcommand{\ThemeTakeawayLabel}{Takeaway:}
 \newcommand{\ThemeSideMargin}{0.8cm}
 
-% Bang mau thuong hieu (RGB)
-\definecolor{PROFMATgreen}{RGB}{0, 138, 163}  % Thanh dieu huong phu
-\definecolor{UFTgreen}{RGB}{0, 137, 124}      % Mau nhan chinh, tieu de slide, block
-\definecolor{UFTblue}{RGB}{0, 84, 132}        % Khung tieu de bia, footer giua, mui ten
-\definecolor{UFTyellow}{RGB}{253, 185, 46}    % Mau nhan phu, o Cream
-\definecolor{UFTgray}{RGB}{132, 134, 136}     % Vien khung va nen xam nhat
+% Brand RGB palette
+\definecolor{PROFMATgreen}{RGB}{0, 138, 163}  % Secondary nav & accents
+\definecolor{UFTgreen}{RGB}{0, 137, 124}      % Primary accent, frame titles, blocks
+\definecolor{UFTblue}{RGB}{0, 84, 132}        % Title banner, center footer, arrows
+\definecolor{UFTyellow}{RGB}{253, 185, 46}    % Secondary highlight, Cream boxes
+\definecolor{UFTgray}{RGB}{132, 134, 136}     % Borders & light gray fills
 
 % ------------------------------------------------------------------------------
-% 2. GOI LENH & FONT (PACKAGES & FONTS)
+% 2. PACKAGES & FONTS
 % ------------------------------------------------------------------------------
 \usepackage{iftex}
 \ifPDFTeX
@@ -38,7 +38,7 @@
 \usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
 
 % ------------------------------------------------------------------------------
-% 3. MAU NGU NGHIA (SEMANTIC COLORS) — Dung cho bieu do TikZ & code
+% 3. SEMANTIC COLORS — Used by TikZ diagrams & code listings
 % ------------------------------------------------------------------------------
 \colorlet{Navy}{UFTblue}
 \colorlet{Blue}{UFTblue}
@@ -55,11 +55,11 @@
 \colorlet{GoldText}{UFTgreen}
 
 % ------------------------------------------------------------------------------
-% 4. CAU HINH BEAMER (THEME, COLORS, HEADER, FOOTER, TITLE PAGE)
+% 4. BEAMER CONFIGURATION (THEME, COLORS, HEADER, FOOTER, TITLE PAGE)
 % ------------------------------------------------------------------------------
 \usetheme{CambridgeUS}
 
-% Mau sac thanh phan Beamer
+% Beamer color palette
 \setbeamercolor{normal text}{fg=black,bg=white}
 \setbeamercolor{structure}{fg=UFTgreen}
 \setbeamercolor*{palette primary}{fg=black,bg=PROFMATgreen}
@@ -76,7 +76,7 @@
 \setbeamercolor{block body}{bg=UFTgray!10,fg=black}
 \setbeamercolor{alerted text}{fg=UFTblue}
 
-% Bo cuc chung & anh nen
+% Layout defaults & background image
 \setbeamertemplate{blocks}[default]
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{itemize item}{\textcolor{UFTgreen}{\rule{.8ex}{.8ex}}}
@@ -91,7 +91,7 @@
   \includegraphics[width=\paperwidth,height=\paperheight]{\ThemeBackgroundImg}%
 }
 
-% Header & Footer tuy chinh cho tung nguoi thuyet trinh
+% Custom header & footer per presenter
 \setbeamercolor{section in head/foot}{bg=UFTgreen,fg=white}
 \setbeamercolor{subsection in head/foot}{bg=PROFMATgreen,fg=white}
 \setbeamerfont{section in head/foot}{size=\scriptsize}
@@ -118,7 +118,7 @@
   }\vskip0pt%
 }
 
-% Trang bia can giua (CambridgeUS)
+% Centered title page (CambridgeUS)
 \setbeamertemplate{title page}{%
   \vfill
   \begin{beamercolorbox}[sep=8pt,center,rounded=false]{title}
@@ -136,7 +136,7 @@
 }
 
 % ------------------------------------------------------------------------------
-% 5. MACRO BO CUC SLIDE (SLIDE COMPONENTS)
+% 5. SLIDE LAYOUT MACROS (COMPONENTS)
 % ------------------------------------------------------------------------------
 \newcommand{\tagline}[1]{%
   {\color{Navy}\small\bfseries #1\par}\vspace{.12cm}%
@@ -171,12 +171,12 @@
     \title{#2}\subtitle{#3}
     \titlepage
     \endgroup
-    \note{Giới thiệu chủ đề, thành viên và mục tiêu của bài trình bày.}
+    \note{Introduce the topic, presenters, and goals of the talk.}
   \end{frame}%
 }
 
 % ------------------------------------------------------------------------------
-% 6. KY HIEU TOAN HOC (MATH SHORTCUTS)
+% 6. MATH SHORTCUTS
 % ------------------------------------------------------------------------------
 \newcommand{\R}{\mathrm{R}}
 \newcommand{\Ssun}{\mathrm{S}}

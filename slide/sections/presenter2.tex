@@ -2,87 +2,87 @@
 \setsource{CS188 SP25, Lec. 19}
 \section{Inference, Visualization \& Coding Session}
 
-% 12 (Slide 1 - 1.5 phut)
-\begin{frame}{Filtering: hôm nay trời có mưa không?}
-\tagline{Ta không thấy thời tiết, chỉ thấy người đồng nghiệp có mang ô hay không.
-Cần tính $b_t(x) = P(X_t = x \mid e_{1:t})$.}
+% 12 (Slide 1 - 1.5 min)
+\begin{frame}{Filtering: Is It Raining Today?}
+\tagline{We cannot observe the weather directly, only whether a colleague
+brings an umbrella. Goal: compute $b_t(x) = P(X_t = x \mid e_{1:t})$.}
 \begin{columns}[T,onlytextwidth]
 \column{.58\textwidth}
-\softbox{1. Predict: qua một ngày mới}{%
+\softbox{1. Predict: a new day begins}{%
 $b'_{t+1}(x') = \sum_{x} P(x' \mid x)\, b_t(x)$\\[2pt]
-Dùng ma trận chuyển $A$. Chưa có quan sát mới nên niềm tin
-dàn đều hơn, kém chắc chắn hơn.}\par\vspace{.12cm}
-\softbox{2. Update: nhìn thấy bằng chứng $e_{t+1}$}{%
+Apply transition matrix $A$. With no new observation, the belief spreads
+out and uncertainty grows.}\par\vspace{.12cm}
+\softbox{2. Update: observe evidence $e_{t+1}$}{%
 $b_{t+1}(x') \propto P(e_{t+1} \mid x')\, b'_{t+1}(x')$\\[2pt]
-Nhân với xác suất phát xạ $B$: trạng thái nào giải thích quan sát tốt hơn
-thì được tăng trọng số.}\par\vspace{.12cm}
+Multiply by emission probabilities $B$: states that better explain the
+observation receive higher weight.}\par\vspace{.12cm}
 \softbox{3. Normalize}{%
-Chia cho tổng để $\sum_x b_{t+1}(x) = 1$.}
+Divide by the total sum so $\sum_x b_{t+1}(x) = 1$.}
 \column{.38\textwidth}
 \centering
 \begin{tikzpicture}
 \node[flowstep,minimum width=3.3cm] (b) at (0,3.1)
-  {$b_t$\\\scriptsize niềm tin sau ngày $t$};
+  {$b_t$\\\scriptsize belief after day $t$};
 \node[flowstep,minimum width=3.3cm,fill=Cream] (p) at (0,1.55)
   {$b'_{t+1}$\\\scriptsize \texttt{b @ A}};
 \node[flowstep,minimum width=3.3cm,fill=Mint] (n) at (0,0)
-  {$b_{t+1}$\\\scriptsize \texttt{b * B[:, e]}, rồi chuẩn hóa};
+  {$b_{t+1}$\\\scriptsize \texttt{b * B[:, e]}, then normalize};
 \draw[arr] (b) -- node[right,font=\scriptsize]{Predict} (p);
 \draw[arr,draw=Teal] (p) -- node[right,font=\scriptsize]{Update} (n);
 \draw[arr,draw=Muted,dashed] (n.west) -- ++(-.45,0) |-
   node[pos=.25,left,font=\scriptsize]{$t{+}1$} (b.west);
 \end{tikzpicture}
 \par\vspace{.2cm}
-\small $b_t$ đã tóm tắt toàn bộ $e_{1:t}$, nên mỗi bước chỉ tốn
-$O(N^2)$ và không cần lưu lại quá khứ.
+\small $b_t$ summarizes all past evidence $e_{1:t}$, so each step costs
+$O(N^2)$ without storing history.
 \end{columns}
 \note{%
-Nối từ người 1: A, B, pi đã có. Câu hỏi bây giờ là cập nhật niềm tin
-mỗi ngày. Chỉ vào vòng lặp bên phải: Predict làm mất chắc chắn, Update
-lấy lại chắc chắn nhờ quan sát.}
+Bridge from Presenter 1: A, B, and pi are given. Now we update beliefs
+daily. Point to the loop on the right: Predict spreads uncertainty,
+Update sharpens belief using observations.}
 \end{frame}
 
-% 13 (Slide 2 - 2 phut)
-\begin{frame}{Ví dụ Weather HMM: 5 ngày quan sát}
-\tagline{Quan sát: ô, ô, \textbf{không ô}, ô, ô}
+% 13 (Slide 2 - 2 min)
+\begin{frame}{Weather HMM Example: 5 Days of Observations}
+\tagline{Observations: umbrella, umbrella, \textbf{no umbrella}, umbrella, umbrella}
 \begin{columns}[T,onlytextwidth]
 \column{.27\textwidth}
-\headingline{Mô hình}
+\headingline{Model}
 \small
-$X_t \in \{\text{Mưa}, \text{Nắng}\}$,\; $\pi = (0.5,\,0.5)$
+$X_t \in \{\text{Rain}, \text{Sun}\}$,\; $\pi = (0.5,\,0.5)$
 \par\vspace{.18cm}
-$A$: thời tiết giữ nguyên\\
-với xác suất $0.7$
+$A$: weather persists\\
+with probability $0.7$
 \par\vspace{.08cm}
 \begin{tabular}{@{}l|cc@{}}
- & Mưa & Nắng \\\hline
-Mưa & 0.7 & 0.3 \\
-Nắng & 0.3 & 0.7
+ & Rain & Sun \\\hline
+Rain & 0.7 & 0.3 \\
+Sun & 0.3 & 0.7
 \end{tabular}
 \par\vspace{.18cm}
-$B$: xác suất thấy ô\\[2pt]
-$P(\text{ô}\mid\text{Mưa}) = 0.9$\\
-$P(\text{ô}\mid\text{Nắng}) = 0.2$
+$B$: umbrella likelihood\\[2pt]
+$P(\text{U}\mid\text{Rain}) = 0.9$\\
+$P(\text{U}\mid\text{Sun}) = 0.2$
 \column{.70\textwidth}
 \centering
 \includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{%
 img/generated/weather_filtering.png}
 \par\vspace{.05cm}
 \raggedright\small
-\textcolor{Gold!80!black}{\textbf{Vòng vàng}}: sau Predict \quad
-\textcolor{Blue}{\textbf{Chấm xanh}}: sau Update\\
-Ngày 3 không thấy ô: $P(\text{Mưa})$ từ $65\%$ giảm còn $19\%$. Hai ngày
-có ô sau đó kéo lại lên $87\%$.
+\textcolor{Gold!80!black}{\textbf{Yellow ring}}: after Predict \quad
+\textcolor{Blue}{\textbf{Blue dot}}: after Update\\
+On Day 3 (no umbrella), $P(\text{Rain})$ drops from $65\%$ to $19\%$.
+Two umbrella days then pull it back up to $87\%$.
 \end{columns}
 \note{%
-Đi lần lượt từng ngày. Hỏi lớp trước khi nói ngày 3: không thấy ô thì
-P(Mưa) thay đổi ra sao? Chỉ ra đường vàng luôn kéo về 50 phần trăm
-(Predict), đường xanh nhảy theo quan sát (Update).}
+Walk through day by day. Ask the class before Day 3: what happens to
+P(Rain) when no umbrella is seen? Point out that yellow always drifts
+toward 50\% (Predict) and blue jumps with evidence (Update).}
 \end{frame}
 
-% 14 (Slide 3 - 2.5 phut)
-\begin{frame}[fragile]{Code Filtering và tính tay ngày 2}
-\tagline{Notebook \texttt{demo\_presenter2.ipynb}, phần 1}
+% 14 (Slide 3 - 2.5 min)
+\begin{frame}[fragile]{Filtering Code \& Hand Calculation for Day 2}
+\tagline{Notebook \texttt{demo\_presenter2.ipynb}, Part 1}
 \begin{columns}[T,onlytextwidth]
 \column{.50\textwidth}
 \begin{lstlisting}
@@ -101,31 +101,32 @@ for t, e in enumerate(obs):
 \scriptsize
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Ngày & 1 & 2 & 3 & 4 & 5\\
-Quan sát & ô & ô & không & ô & ô\\
-$P(\text{Mưa}\mid e_{1:t})$ & .818 & .883 & .191 & .731 & .867\\
+Day & 1 & 2 & 3 & 4 & 5\\
+Obs & U & U & No & U & U\\
+$P(\text{Rain}\mid e_{1:t})$ & .818 & .883 & .191 & .731 & .867\\
 \bottomrule
 \end{tabular}
 \column{.46\textwidth}
-\softbox{Ngày 1 (thấy ô)}{%
+\softbox{Day 1 (umbrella)}{%
 $(0.5\cdot0.9,\ 0.5\cdot0.2) = (0.45,\ 0.10)$\\
 $\Rightarrow b_1 = (0.818,\ 0.182)$}\par\vspace{.1cm}
-\softbox{Ngày 2, Predict}{%
+\softbox{Day 2, Predict}{%
 $0.818\cdot0.7 + 0.182\cdot0.3 = 0.627$\\
 $\Rightarrow b'_2 = (0.627,\ 0.373)$}\par\vspace{.1cm}
-\softbox{Ngày 2, Update (thấy ô)}{%
+\softbox{Day 2, Update (umbrella)}{%
 $(0.627\cdot0.9,\ 0.373\cdot0.2) = (0.565,\ 0.075)$\\
 $\Rightarrow b_2 = 0.565 / 0.640 = \mathbf{0.883}$}
 \end{columns}
 \note{%
-Chạy cell phần 1. Kết quả in ra trùng với bảng và với biểu đồ slide
-trước. Nếu còn thời gian, đổi obs thành [1, 1, 1, 1] và chạy lại.}
+Run Part 1 in the notebook. Output matches both the table and the chart
+on the previous slide. If time permits, change obs to [1, 1, 1, 1] and
+re-run.}
 \end{frame}
 
-% 15 (Slide 4 - 3 phut)
-\begin{frame}{Forward Algorithm: xác suất của cả chuỗi quan sát}
-\tagline{Tính $P(e_{1:T})$, ví dụ để so sánh mô hình nào giải thích dữ liệu
-tốt hơn (nhận dạng giọng nói)}
+% 15 (Slide 4 - 3 min)
+\begin{frame}{Forward Algorithm: Probability of an Observation Sequence}
+\tagline{Compute $P(e_{1:T})$, e.g., to compare which model best explains
+the data (speech recognition)}
 \begin{columns}[T,onlytextwidth]
 \column{.40\textwidth}
 \centering
@@ -133,51 +134,50 @@ tốt hơn (nhận dạng giọng nói)}
 img/generated/forward_complexity.png}
 \column{.57\textwidth}
 \small
-\textbf{Vét cạn:} cộng xác suất của mọi chuỗi trạng thái ẩn
+\textbf{Brute force:} sum over all hidden state sequences
 \[
 P(e_{1:T}) = \sum_{x_{1:T}} P(x_1)P(e_1\mid x_1)
 \prod_{t=2}^{T} P(x_t\mid x_{t-1})P(e_t\mid x_t)
 \]
-Có $N^T$ chuỗi. Với $N=10,\ T=15$: $10^{15}$ chuỗi.
+There are $N^T$ sequences. For $N=10,\ T=15$: $10^{15}$ paths.
 \par\vspace{.12cm}
-\textbf{Forward:} lưu $\alpha_t(x) = P(X_t = x,\ e_{1:t})$
+\textbf{Forward:} store $\alpha_t(x) = P(X_t = x,\ e_{1:t})$
 \begin{align*}
 \alpha_{t+1}(x') &= P(e_{t+1}\mid x') \textstyle\sum_x P(x'\mid x)\,\alpha_t(x)\\
 P(e_{1:T}) &= \textstyle\sum_x \alpha_T(x)
 \end{align*}
-Giống hệt Filtering nhưng \textbf{không chuẩn hóa}:
-\texttt{alpha = (alpha @ A) * B[:, e]}. Chi phí $O(TN^2)$.
+Same loop as Filtering, \textbf{without normalizing}:
+\texttt{alpha = (alpha @ A) * B[:, e]}. Cost: $O(TN^2)$.
 \end{columns}
 \vspace{.1cm}
-\small Chạy trên ví dụ thời tiết: cả hai cách đều ra $P(e_{1:5}) = 0.0343$.
-Với $T=16$: vét cạn $\approx 387$ ms, Forward $\approx 0.04$ ms.
+\small Weather example: both give $P(e_{1:5}) = 0.0343$. At $T=16$:
+brute force $\approx 387$ ms, Forward $\approx 0.04$ ms.
 \note{%
-Chạy phần 2: forward\_naive và forward\_dp ra cùng 0.0343, rồi xem
-benchmark khi T tăng từ 4 lên 16. Lưu ý: chuỗi dài thì alpha rất nhỏ,
-thực tế phải chuẩn hóa từng bước hoặc tính bằng log.}
+Run Part 2: forward\_naive and forward\_dp both return 0.0343, then
+show the runtime benchmark as T grows from 4 to 16. Note: for long
+sequences alpha underflows, so normalize per step or compute in log space.}
 \end{frame}
 
-% 15a (Grid robot - mo hinh, ~1 phut)
-\begin{frame}{Ví dụ: robot trên lưới $4\times5$}
-\tagline{Cùng thuật toán Filtering, nhưng trạng thái là vị trí robot trên
-bản đồ}
+% 15a (Grid robot - model, ~1 min)
+\begin{frame}{Example: Robot on a $4\times5$ Grid}
+\tagline{Same Filtering algorithm, now with robot grid coordinates as states}
 \begin{columns}[T,onlytextwidth]
 \column{.36\textwidth}
 \centering
 \includegraphics[width=\linewidth]{img/generated/grid_map.png}
 \par\raggedright\scriptsize
-Ô xám là vật cản. Mũi tên là đường đi thật (robot không biết).
-Tọa độ ghi theo (hàng, cột).
+Gray cells are obstacles. Arrows show the true path (unknown to the
+robot). Coordinates are (row, col).
 \column{.61\textwidth}
 \small
-\textbf{Trạng thái:} 16 ô trống. Robot không biết mình bắt đầu ở đâu,
-nên prior đều $1/16$.
+\textbf{States:} 16 free cells. Starting location is unknown, so prior is
+uniform $1/16$.
 \par\vspace{.1cm}
-\textbf{Di chuyển ($A$):} ra lệnh đi một hướng thì thành công với xác suất
-$0.8$, đứng yên với $0.2$. Hướng đó là tường thì đứng yên.
+\textbf{Motion ($A$):} commanded step succeeds with probability $0.8$,
+stays put with $0.2$. Hitting a wall stays put.
 \par\vspace{.1cm}
-\textbf{Cảm biến ($B$):} báo 4 bit có tường hay không ở hướng N, E, S, W.
-Mỗi bit sai với xác suất $0.1$. Gọi $d$ là số bit khác với bản đồ tại ô $x$:
+\textbf{Sensor ($B$):} reports 4 wall bits (N, E, S, W), each noisy with
+error $0.1$. Let $d$ be the number of mismatched bits at cell $x$:
 \[
 P(e\mid x) = 0.9^{\,4-d}\cdot 0.1^{\,d}
 \qquad
@@ -186,62 +186,63 @@ d & 0 & 1 & 2\\\hline
 P(e\mid x) & 0.656 & 0.073 & 0.008
 \end{array}
 \]
-\softbox{Tính tay $t=1$: cảm biến báo tường N, S}{%
-Có 4 ô khớp cả 4 bit ($d=0$): (0,1), (0,3), (2,3), (3,1). Sau chuẩn hóa
-mỗi ô được $24\%$. Ô (0,2) sai 1 bit nên chỉ còn $2.7\%$.}
+\softbox{Hand calculation at $t=1$: sensor reports walls N, S}{%
+Four cells match all 4 bits ($d=0$): (0,1), (0,3), (2,3), (3,1). After
+normalizing, each gets $24\%$. Cell (0,2) has 1 mismatch, getting $2.7\%$.}
 \end{columns}
 \note{%
-Nhấn mạnh: đây vẫn là vòng lặp Predict, Update của slide đầu, chỉ khác
-là có 16 trạng thái thay vì 2. Ma trận A phụ thuộc lệnh di chuyển.}
+Emphasize: this is still the exact Predict-Update loop from Slide 1,
+just with 16 states instead of 2. Transition matrix A depends on the
+commanded action.}
 \end{frame}
 
-% 15b (Grid robot - tung buoc, ~2 phut)
-\begin{frame}{Robot trên lưới: Predict và Update từng bước}
-\tagline{Số trong ô là $P(\text{robot ở ô đó})$ tính bằng \%. Khung đỏ là vị
-trí thật.}
+% 15b (Grid robot - step by step, ~2 min)
+\begin{frame}{Grid Robot: Step-by-Step Predict and Update}
+\tagline{Numbers show $P(\text{robot at cell})$ in \%. Red border marks
+the true position.}
 \centering
 \includegraphics[width=\textwidth,height=.66\textheight,keepaspectratio]{%
 img/generated/grid_filtering_steps.png}
 \par\vspace{.05cm}
 \begin{columns}[T,onlytextwidth]
 \column{.31\textwidth}\scriptsize
-\textbf{$t=1$:} 4 ô cùng có tường trên và dưới, chưa phân biệt được.
+\textbf{$t=1$:} 4 cells share N and S walls; still indistinguishable.
 \column{.33\textwidth}\scriptsize
-\textbf{$t=2$:} Predict đẩy xác suất sang Đông một ô. Chỉ ô (3,2) có
-tường E và S nên lên $88\%$.
+\textbf{$t=2$:} Predict shifts belief East by one cell. Only (3,2) has
+E and S walls, rising to $88\%$.
 \column{.31\textwidth}\scriptsize
-\textbf{$t=3$:} Đi lên Bắc, cảm biến chỉ thấy tường W. Ô (2,2) đạt
-$99\%$.
+\textbf{$t=3$:} Step North; sensor detects only W wall. Cell (2,2)
+reaches $99\%$.
 \end{columns}
 \note{%
-Đi theo từng cột: hàng trên là Predict, hàng dưới là Update. Ví dụ
-Predict ô (3,2) ở t=2: 0.24 x 0.8 (từ ô (3,1) đi sang) + 0.003 (ô (3,2)
-đụng tường nên đứng yên) = 0.195. Chuyển ý: 16 ô thì tính chính xác
-được, lưới 100 x 100 thì không, nên cần Particle Filter.}
+Read column by column: top row is Predict, bottom row is Update. For
+instance, Predict for (3,2) at t=2: 0.24 x 0.8 (from (3,1)) + 0.003
+(blocked at (3,2)) = 0.195. Transition: 16 cells are tractable exactly,
+a 100 x 100 grid is not, motivating Particle Filtering.}
 \end{frame}
 
-% 16 (Slide 5 - 2 phut)
-\begin{frame}[fragile]{Particle Filtering: khi có quá nhiều trạng thái}
-\tagline{Robot trên lưới $100\times100$: $N = 10^4$ trạng thái, ma trận $A$ có
-$10^8$ phần tử. Tọa độ liên tục thì không liệt kê được.}
+% 16 (Slide 5 - 2 min)
+\begin{frame}[fragile]{Particle Filtering: When the State Space Is Too Large}
+\tagline{Robot on a $100\times100$ grid: $N = 10^4$ states, matrix $A$ has
+$10^8$ entries. Continuous coordinates cannot be enumerated.}
 \begin{columns}[T,onlytextwidth]
 \column{.40\textwidth}
-\softbox{Ý tưởng}{%
-Thay bảng xác suất bằng $M$ hạt. Mỗi hạt là một giả thuyết
-\textit{"robot đang ở đây"}. Chỗ nào nhiều hạt thì xác suất cao.}
+\softbox{Idea}{%
+Replace the probability table with $M$ particles. Each particle is a
+hypothesis \textit{"the robot is here"}. Dense clusters mean high
+probability.}
 \par\vspace{.12cm}
-\softbox{Chi phí}{%
-$O(M)$ mỗi bước, không phụ thuộc kích thước bản đồ.
-Demo dùng $M = 200$.}
+\softbox{Cost}{%
+$O(M)$ per step, independent of map size. Demo uses $M = 200$.}
 \column{.57\textwidth}
 \small
 \begin{tabular}{@{}p{1.6cm}p{3.5cm}p{2.1cm}@{}}
 \toprule
-\textbf{Bước} & \textbf{Làm gì} & \textbf{Tương ứng}\\
+\textbf{Step} & \textbf{Action} & \textbf{Equivalent}\\
 \midrule
-Propagate & Dịch mỗi hạt theo lệnh di chuyển, cộng nhiễu & Predict\\
-Weight & $w_i = P(z \mid x_i)$: hạt khớp cảm biến thì nặng & Update\\
-Resample & Bốc lại $M$ hạt theo $w_i$: hạt nặng được nhân bản, hạt nhẹ bị loại & Normalize\\
+Propagate & Move each particle by command plus noise & Predict\\
+Weight & $w_i = P(z \mid x_i)$: sensor match raises weight & Update\\
+Resample & Draw $M$ particles by $w_i$: duplicate high, drop low & Normalize\\
 \bottomrule
 \end{tabular}
 \end{columns}
@@ -252,38 +253,39 @@ w = sensor_likelihood(particles, z); w /= w.sum()          # Weight
 particles = particles[rng.choice(M, size=M, p=w)]          # Resample
 \end{lstlisting}
 \note{%
-Ví dụ cho dễ hình dung: 200 người cùng đoán vị trí robot. Ai đoán khớp
-với số đo cảm biến thì được nhân bản, ai đoán sai thì bị loại. Nhấn mạnh
-3 bước này chính là Predict, Update, Normalize của slide đầu.}
+Analogy: 200 people guess the robot's position. Those consistent with
+sensor measurements get duplicated; poor guesses are dropped. Highlight
+that these 3 steps mirror Predict, Update, Normalize.}
 \end{frame}
 
-% 17 (Slide 6 - 3 phut)
-\begin{frame}{Demo: định vị robot trong phòng $10\,\mathrm{m}\times10\,\mathrm{m}$}
-\tagline{Notebook \texttt{demo\_presenter2.ipynb}, phần 3}
+% 17 (Slide 6 - 3 min)
+\begin{frame}{Demo: Robot Localization in a $10\,\mathrm{m}\times10\,\mathrm{m}$ Room}
+\tagline{Notebook \texttt{demo\_presenter2.ipynb}, Part 3}
 \centering
 \includegraphics[width=\textwidth,height=.47\textheight,keepaspectratio]{%
 img/generated/robot_pf_steps.png}
 \par\vspace{.08cm}
 \begin{columns}[T,onlytextwidth]
-\column{.32\textwidth}\softbox{Trạng thái $X_t$}{%
-Tọa độ $(x, y)$ của robot. Lúc đầu không biết, nên rải 200 hạt đều khắp
-phòng.}
-\column{.32\textwidth}\softbox{Quan sát $E_t$}{%
-Khoảng cách tới 4 mốc ở góc phòng, nhiễu $\sigma = 0.8$ m. Di chuyển có
-nhiễu $0.22$ m.}
-\column{.32\textwidth}\softbox{Kết quả}{%
-Sai số ước lượng giảm từ $4.2$ m xuống khoảng $0.15$ m sau 5 bước,
-và giữ ổn định khi robot di chuyển.}
+\column{.32\textwidth}\softbox{State $X_t$}{%
+Robot coordinates $(x, y)$. Initially unknown, so 200 particles are
+spread uniformly across the room.}
+\column{.32\textwidth}\softbox{Observation $E_t$}{%
+Distances to 4 corner landmarks with noise $\sigma = 0.8$ m; motion
+noise $0.22$ m.}
+\column{.32\textwidth}\softbox{Results}{%
+Localization error drops from $4.2$ m to $\sim 0.15$ m within 5 steps
+and stays stable as the robot moves.}
 \end{columns}
 \note{%
-Bấm Play animation, im lặng vài giây cho lớp xem đám hạt co lại quanh
-ngôi sao đỏ. Sau đó đổi N\_PARTICLES = 20 và chạy lại: hạt ít thì ước
-lượng dao động và có thể lạc khỏi robot.}
+Click Play on the animation and pause briefly so the class sees the
+particle cloud collapse onto the red star. Then set N\_PARTICLES = 20
+and re-run: too few particles cause jitter and potential tracking loss.}
 \end{frame}
 
-% 18 (Slide 7 - 1.5 phut)
-\begin{frame}{Mở rộng: Dynamic Bayesian Network (DBN)}
-\tagline{HMM có một biến ẩn và một cảm biến. Bài toán thật thường có nhiều.}
+% 18 (Slide 7 - 1.5 min)
+\begin{frame}{Extension: Dynamic Bayesian Network (DBN)}
+\tagline{An HMM has one hidden variable and one sensor. Real-world systems
+often have several.}
 \begin{columns}[T,onlytextwidth]
 \column{.50\textwidth}
 \centering
@@ -311,69 +313,71 @@ lượng dao động và có thể lạc khỏi robot.}
 \node[hidden,minimum size=8.2mm,font=\scriptsize]
   (v2) at (3.25,-1.18) {$\mathrm{Vel}_{t+1}$};
 \node[obs,minimum width=9mm,minimum height=5.8mm,font=\scriptsize]
-  (s1) at (1.95,.66) {Khoảng cách};
+  (s1) at (1.95,.66) {Range};
 \node[obs,minimum width=9mm,minimum height=5.8mm,font=\scriptsize]
-  (s2) at (1.95,-1.84) {La bàn};
+  (s2) at (1.95,-1.84) {Compass};
 \draw[arr](p1)--(p2);\draw[arr](v1)--(v2);\draw[arr](v1)--(p2);
 \draw[em](p1)--(s1);\draw[em](v1)--(s2);
 \end{tikzpicture}
 \column{.47\textwidth}
-\headingline{Đổi gì trong code robot?}
+\headingline{What changes in the robot code?}
 \small
 \begin{itemize}
-\item Mỗi hạt lưu thêm vận tốc: $(x, y) \to (x, y, v_x, v_y)$.
-\item Propagate: $\text{pos} \mathrel{+}= \text{vel}\cdot\Delta t$ + nhiễu.
-\item Weight: nhân likelihood của hai cảm biến,
-$w = w_{\text{khoảng cách}} \times w_{\text{la bàn}}$
-(độc lập khi biết trạng thái).
+\item Each particle also stores velocity: $(x, y) \to (x, y, v_x, v_y)$.
+\item Propagate: $\text{pos} \mathrel{+}= \text{vel}\cdot\Delta t$ + noise.
+\item Weight: multiply sensor likelihoods,
+$w = w_{\text{range}} \times w_{\text{compass}}$
+(conditionally independent given state).
 \end{itemize}
-Vòng lặp Propagate, Weight, Resample giữ nguyên.
+The Propagate, Weight, Resample loop stays identical.
 \par\vspace{.1cm}
-\headingline{Ứng dụng}
-Xe tự hành, SLAM, nhận dạng giọng nói, theo dõi bệnh nhân.
+\headingline{Applications}
+Autonomous driving, SLAM, speech recognition, ICU monitoring.
 \end{columns}
 \note{%
-Mở nhanh cell phần 4: chỉ thêm vx, vy vào mảng particles và nhân
-w\_dist * w\_heading. Không cần chạy lại animation.}
+Briefly show Part 4 in the notebook: just add vx, vy to the particle
+array and multiply w\_dist * w\_heading. No need to re-run the
+animation.}
 \end{frame}
-% 19 (Ung dung thuc te - tong quan, ~1 phut)
-\setsource{Ứng dụng thực tế}
-\begin{frame}{Ứng dụng thực tế: cùng một khung, khác $X$ và $E$}
-\tagline{Bài toán nào có trạng thái không quan sát được, thay đổi theo thời
-gian, và để lại dấu vết nhiễu thì đều mô hình được bằng HMM}
+
+% 19 (Real-world applications overview, ~1 min)
+\setsource{Real-World Applications}
+\begin{frame}{Real-World Applications: Same Framework, Different $X$ and $E$}
+\tagline{Any domain with hidden states evolving over time and noisy
+observations fits the HMM framework}
 \small
 \renewcommand{\arraystretch}{1.25}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
 \toprule
-\textbf{Lĩnh vực} & \textbf{Trạng thái ẩn $X_t$} & \textbf{Quan sát $E_t$} &
-\textbf{Câu hỏi / thuật toán}\\
+\textbf{Domain} & \textbf{Hidden State $X_t$} & \textbf{Observation $E_t$} &
+\textbf{Query / Algorithm}\\
 \midrule
-Nhận dạng giọng nói & Âm vị đang phát & Đặc trưng âm thanh mỗi 10 ms &
-Từ nào khớp nhất? \textit{Forward}, Viterbi\\
-Bản đồ, gọi xe & Đoạn đường xe đang đi & Tọa độ GPS lệch vài mét &
-Xe đang ở đường nào? \textit{Filtering}, Viterbi\\
-Robot, xe tự hành & Vị trí, hướng, vận tốc & Lidar, camera, IMU &
-Robot ở đâu? \textit{Particle Filter}\\
-Xử lý ngôn ngữ & Từ loại (danh, động, \ldots) & Các từ trong câu &
-Gán nhãn từ loại: Viterbi\\
-Sinh học & Exon, intron, vùng giữa gen & Chuỗi nucleotide A, C, G, T &
-Gen nằm ở đâu? (GENSCAN)\\
+Speech recognition & Active phoneme state & Acoustic features per 10 ms &
+Best word match? \textit{Forward}, Viterbi\\
+Maps, ride-hailing & Road segment & Noisy GPS coordinates &
+Which road? \textit{Filtering}, Viterbi\\
+Robotics, self-driving & Pose, heading, velocity & Lidar, camera, IMU &
+Where is the robot? \textit{Particle Filter}\\
+NLP & Part-of-speech tag (noun, verb, \ldots) & Words in a sentence &
+POS tagging: Viterbi\\
+Bioinformatics & Exon, intron, intergenic region & DNA bases A, C, G, T &
+Gene finding (GENSCAN)\\
 \bottomrule
 \end{tabular}
 \par\vspace{.2cm}
-Chỉ cần định nghĩa được $X$, $E$, $P(X_{t+1}\mid X_t)$ và $P(E_t\mid X_t)$;
-các thuật toán đã trình bày dùng lại nguyên vẹn.
+Once $X$, $E$, $P(X_{t+1}\mid X_t)$, and $P(E_t\mid X_t)$ are defined,
+the same inference algorithms apply directly.
 \note{%
-Đọc bảng theo cột: cái gì bị ẩn, cái gì đo được. Hai ví dụ tiếp theo đi
-sâu vào giọng nói và GPS. Viterbi (tìm chuỗi trạng thái khả dĩ nhất) có ở
-slide Backup nếu được hỏi.}
+Read the table column by column: what is hidden, what is observed. The
+next two slides zoom into speech and GPS. Viterbi (most likely state
+sequence) is ready in Backup if asked.}
 \end{frame}
 
-% 20 (Nhan dang giong noi, ~1.5 phut)
+% 20 (Speech recognition, ~1.5 min)
 \setsource{Rabiner (1989)}
-\begin{frame}{Ví dụ thực tế 1: nhận dạng chữ số đọc bằng giọng nói}
-\tagline{Người dùng nói một chữ số. Máy phải đoán đó là ``một'', ``hai'' hay
-``ba''.}
+\begin{frame}{Real-World Example 1: Spoken Digit Recognition}
+\tagline{The user speaks a digit. The classifier decides between ``one'',
+``two'', and ``three''.}
 \centering
 \begin{tikzpicture}[
   st/.style={hidden,minimum size=6.6mm,font=\scriptsize},
@@ -381,54 +385,54 @@ slide Backup nếu được hỏi.}
   loop/.style={-{Latex[length=1.6mm]},draw=Blue,thick,looseness=5}]
 % audio frames
 \node[labeltext,anchor=east,font=\scriptsize,text=Ink] at (-.35,1.9)
-  {\textbf{Âm thanh}\\khung 10 ms};
+  {\textbf{Audio}\\10 ms frames};
 \foreach \i in {1,...,8}{\node[fr] (f\i) at ({(\i-1)*.82},1.9) {$e_{\i}$};}
-% word HMM for "ba"
+% word HMM for "two"
 \node[labeltext,anchor=east,font=\scriptsize,text=Ink] at (-.35,.55)
-  {\textbf{HMM của ``ba''}\\âm /b/ rồi /a/,\\3 trạng thái mỗi âm};
-\node[st] (b1) at (0,.55) {b$_1$};
-\node[st] (b2) at (1.1,.55) {b$_2$};
-\node[st] (b3) at (2.2,.55) {b$_3$};
-\node[st,fill=Mint] (a1) at (3.4,.55) {a$_1$};
-\node[st,fill=Mint] (a2) at (4.5,.55) {a$_2$};
-\node[st,fill=Mint] (a3) at (5.6,.55) {a$_3$};
+  {\textbf{HMM for ``two''}\\phonemes /t/ then /u:/,\\3 states each};
+\node[st] (b1) at (0,.55) {t$_1$};
+\node[st] (b2) at (1.1,.55) {t$_2$};
+\node[st] (b3) at (2.2,.55) {t$_3$};
+\node[st,fill=Mint] (a1) at (3.4,.55) {u$_1$};
+\node[st,fill=Mint] (a2) at (4.5,.55) {u$_2$};
+\node[st,fill=Mint] (a3) at (5.6,.55) {u$_3$};
 \foreach \u/\v in {b1/b2,b2/b3,b3/a1,a1/a2,a2/a3}{\draw[arr](\u)--(\v);}
 \foreach \s in {b1,b2,b3,a1,a2,a3}{\draw[loop] (\s.north west) to[out=110,in=70] (\s.north east);}
 % scoring
-\node[flowstep,minimum width=2.6cm,minimum height=.7cm,font=\scriptsize]
-  (m1) at (9.6,2.0) {$P(e_{1:T}\mid \text{``một''})$};
-\node[flowstep,minimum width=2.6cm,minimum height=.7cm,font=\scriptsize]
-  (m2) at (9.6,1.1) {$P(e_{1:T}\mid \text{``hai''})$};
-\node[flowstep,minimum width=2.6cm,minimum height=.7cm,font=\scriptsize,fill=Mint]
-  (m3) at (9.6,.2) {$P(e_{1:T}\mid \text{``ba''})$ lớn nhất};
+\node[flowstep,minimum width=2.8cm,minimum height=.7cm,font=\scriptsize]
+  (m1) at (9.6,2.0) {$P(e_{1:T}\mid \text{``one''})$};
+\node[flowstep,minimum width=2.8cm,minimum height=.7cm,font=\scriptsize]
+  (m2) at (9.6,1.1) {$P(e_{1:T}\mid \text{``three''})$};
+\node[flowstep,minimum width=2.8cm,minimum height=.7cm,font=\scriptsize,fill=Mint]
+  (m3) at (9.6,.2) {$P(e_{1:T}\mid \text{``two''})$ highest};
 \draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m1.west);
 \draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m2.west);
 \draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m3.west);
 \end{tikzpicture}
 \par\vspace{.15cm}
 \begin{columns}[T,onlytextwidth]
-\column{.32\textwidth}\softbox{Trạng thái và quan sát}{%
-$X_t$: đang ở phần nào của âm nào. $E_t$: vector đặc trưng âm thanh của
-khung thứ $t$.}
-\column{.32\textwidth}\softbox{Mô hình}{%
-Mũi tên vòng: một âm có thể kéo dài nhiều khung, vì người nói nhanh hay
-chậm khác nhau.}
-\column{.32\textwidth}\softbox{Dùng Forward}{%
-Mỗi từ một HMM. Tính $P(e_{1:T}\mid\text{từ})$ bằng Forward, chọn từ có xác
-suất lớn nhất.}
+\column{.32\textwidth}\softbox{States \& observations}{%
+$X_t$: sub-phoneme position in the word. $E_t$: acoustic feature vector
+of frame $t$.}
+\column{.32\textwidth}\softbox{Model}{%
+Self-loops allow a phoneme to span multiple frames, adapting to fast or
+slow speakers.}
+\column{.32\textwidth}\softbox{Using Forward}{%
+One HMM per word. Compute $P(e_{1:T}\mid\text{word})$ via Forward and
+pick the highest.}
 \end{columns}
 \note{%
-Đây là lý do slide Forward cần tính P(e\_{1:T}): để so sánh các mô hình.
-Hệ thống HMM kiểu này thống trị nhận dạng giọng nói từ thập niên 1980
-đến khoảng 2010. Ngày nay phần lớn hệ thống dùng mạng nơ-ron, nhưng ý
-tưởng căn chỉnh âm thanh theo thời gian vẫn còn.}
+This motivates why the Forward slide computes P(e\_{1:T}): to score and
+compare candidate word models. HMM speech systems dominated from the
+1980s until ~2010; neural models took over, though time-alignment ideas
+remain.}
 \end{frame}
 
-% 21 (GPS map matching, ~1.5 phut)
+% 21 (GPS map matching, ~1.5 min)
 \setsource{Newson \& Krumm (2009)}
-\begin{frame}{Ví dụ thực tế 2: GPS trên ứng dụng bản đồ, gọi xe}
-\tagline{GPS trong phố lệch vài mét. Xe đang ở đường chính hay đường gom
-song song?}
+\begin{frame}{Real-World Example 2: GPS Map Matching}
+\tagline{Urban GPS drifts by several meters. Is the car on the main road
+or the parallel frontage road?}
 \begin{columns}[T,onlytextwidth]
 \column{.50\textwidth}
 \centering
@@ -437,9 +441,9 @@ song song?}
 \draw[line width=5pt,draw=Line] (0,1.6) -- (5.6,1.6);
 \draw[line width=5pt,draw=Line] (0,.6) -- (5.6,.6);
 \draw[line width=5pt,draw=Line] (3.6,-.4) -- (3.6,2.6);
-\node[labeltext,anchor=west] at (5.65,1.6) {Đường chính};
-\node[labeltext,anchor=west] at (5.65,.6) {Đường gom};
-\node[labeltext,anchor=south] at (3.6,2.6) {Ngã tư};
+\node[labeltext,anchor=west] at (5.65,1.6) {Main road};
+\node[labeltext,anchor=west] at (5.65,.6) {Frontage road};
+\node[labeltext,anchor=south] at (3.6,2.6) {Intersection};
 % true path on frontage road then turning up
 \draw[-{Latex[length=2mm]},very thick,draw=Teal,dashed]
   (.3,.6) -- (3.6,.6) -- (3.6,2.4);
@@ -451,28 +455,27 @@ song song?}
 \end{tikzpicture}
 \par\vspace{.05cm}
 \scriptsize
-\textcolor{Gold!80!black}{\textbf{Chấm vàng}}: tọa độ GPS đo được.\quad
-\textcolor{Teal}{\textbf{Nét đứt}}: đường đi thật.\\
-Điểm 1--4 nằm giữa hai đường: nhìn từng điểm riêng lẻ thì không biết xe ở
-đường nào.
+\textcolor{Gold!80!black}{\textbf{Yellow dots}}: raw GPS fixes.\quad
+\textcolor{Teal}{\textbf{Dashed line}}: true path.\\
+Points 1--4 lie between both roads: single points alone cannot tell
+which road the vehicle is on.
 \column{.47\textwidth}
-\softbox{$X_t$ và $E_t$}{%
-$X_t$: đoạn đường xe đang đi. $E_t$: tọa độ GPS tại thời điểm $t$.}
+\softbox{$X_t$ and $E_t$}{%
+$X_t$: true road segment. $E_t$: noisy GPS coordinates at time $t$.}
 \par\vspace{.1cm}
 \softbox{Emission $P(E_t\mid X_t)$}{%
-Phân phối chuẩn theo khoảng cách từ điểm GPS tới đoạn đường: càng gần
-càng có khả năng.}
+Gaussian in distance from the GPS fix to the road segment: closer means
+more likely.}
 \par\vspace{.1cm}
 \softbox{Transition $P(X_{t+1}\mid X_t)$}{%
-Xe chỉ đổi đường ở chỗ có lối nối. Đường đi trên bản đồ phải dài xấp xỉ
-khoảng cách giữa hai điểm GPS.}
+Vehicles only switch roads at valid connections, and map path length must
+match GPS step distance.}
 \par\vspace{.1cm}
-\small Điểm 5, 6 cho thấy xe rẽ ở ngã tư; quay ngược lại, chuỗi điểm 1--4
-chỉ khớp với đường gom.
+\small Points 5 and 6 reveal a turn at the intersection; working backward,
+points 1--4 match only the frontage road.
 \end{columns}
 \note{%
-Đây là bài toán map matching, dùng trong ứng dụng dẫn đường và gọi xe để
-tính quãng đường và hiển thị vị trí. Khi chạy thời gian thực thì dùng
-Filtering; khi xử lý lại cả chuyến đi thì dùng Viterbi để ra tuyến đường
-khả dĩ nhất.}
+This is map matching, used by navigation and ride-hailing apps to track
+live location and trip distance. Online tracking uses Filtering;
+post-trip smoothing uses Viterbi for the most likely route.}
 \end{frame}

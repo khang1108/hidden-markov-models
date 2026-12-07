@@ -3,33 +3,39 @@
 \section{Modeling the hidden world}
 
 % 2
-\begin{frame}{Motivation: thế giới ẩn và dữ liệu quan sát}
+\begin{frame}{Motivation: Hidden World \& Observed Data}
 \tagline{INTRODUCTION \& MOTIVATION}
 \begin{columns}[T,onlytextwidth]
 \column{.54\textwidth}
-\headingline{Bạn làm việc trong phòng không cửa sổ.}
-Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
+\headingline{You work in a windowless room.}
+Every morning you only observe whether colleagues carry an umbrella.
 \vspace{.2cm}
 \begin{itemize}
-\item<2-> Trời mưa: phần lớn mọi người mang ô (90\%).
-\item<3-> Trời nắng: đôi khi vẫn có người mang ô (20\%).
-\item<4-> Một ngày đơn lẻ \textbf{chưa đủ kết luận} --- cần kết hợp chuỗi quan sát theo thời gian.
+\item<2-> Rainy days: most people bring an umbrella (90\%).
+\item<3-> Sunny days: some people still bring an umbrella (20\%).
+\item<4-> A single day is \textbf{not enough} --- we must combine
+observations over time.
 \end{itemize}
 \column{.42\textwidth}
 \centering
 \begin{tikzpicture}
 \node[hidden,minimum size=1.2cm] (h) at (0,1.9) {$X_t$};
-\node[labeltext,anchor=west,align=left] at (.8,1.9) {\textbf{Rain / Sun}\\(trạng thái ẩn)};
+\node[labeltext,anchor=west,align=left] at (.8,1.9)
+  {\textbf{Rain / Sun}\\(hidden state)};
 \node[obs,minimum width=1.2cm] (o) at (0,0) {$E_t$};
-\node[labeltext,anchor=west,align=left] at (.8,0) {\textbf{Umbrella / No umbrella}\\(quan sát được)};
+\node[labeltext,anchor=west,align=left] at (.8,0)
+  {\textbf{Umbrella / No umbrella}\\(observed)};
 \draw[em,very thick](h)--node[left,font=\scriptsize,text=Ink]{Emission}(o);
 \end{tikzpicture}
 \end{columns}
-\note{Mở đầu bằng câu hỏi tương tác: thấy đồng nghiệp mang ô thì chắc chắn trời mưa không? Sau đó liên hệ nhanh sang speech, robot, y tế để lớp thấy đây là bài toán cốt lõi của AI.}
+\note{%
+Start with an interactive question: if a colleague brings an umbrella,
+is it definitely raining? Then connect briefly to speech, robotics,
+and medical monitoring to show this is a core AI problem.}
 \end{frame}
 
 % 3
-\begin{frame}{Ôn tập nhanh: ba quy tắc xác suất nền tảng}
+\begin{frame}{Quick Recap: Three Core Probability Rules}
 \tagline{PROBABILITY RECAP}
 \begin{columns}[T,onlytextwidth]
 \column{.31\textwidth}
@@ -37,62 +43,75 @@ Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
 \[P(A,B)=P(A\mid B)P(B)\]
 \end{block}
 \vspace{.12cm}
-\scriptsize Tách xác suất đồng thời thành tích xác suất có điều kiện.
+\scriptsize Factor a joint probability into conditional probabilities.
 \column{.32\textwidth}
 \begin{block}{2. Chain Rule}
 \[P(X_{1:n})=\prod_{i=1}^{n} P(X_i\mid X_{1:i-1})\]
 \end{block}
 \vspace{.12cm}
-\scriptsize Phân rã một chuỗi biến dài theo từng bước thời gian.
+\scriptsize Decompose a long sequence across time steps.
 \column{.33\textwidth}
 \begin{block}{3. Conditional Indep.}
 \[P(X\mid Y,Z)=P(X\mid Z)\]
 \end{block}
 \vspace{.12cm}
-\scriptsize Khi đã biết $Z$, biến $Y$ không cung cấp thêm thông tin về $X$.
+\scriptsize Given $Z$, variable $Y$ adds no extra information about $X$.
 \end{columns}
 \vspace{.35cm}
 \begin{center}
 \begin{tikzpicture}
-\node[flowstep,minimum width=3.2cm] (a) {\small\bfseries Chain Rule\\\scriptsize viết đủ mọi phụ thuộc};
-\node[flowstep,minimum width=3.6cm,right=.9cm of a,fill=Cream] (b) {\small\bfseries Conditional Indep.\\\scriptsize cắt bỏ phụ thuộc thừa};
-\node[flowstep,minimum width=3.3cm,right=.9cm of b,fill=Mint] (c) {\small\bfseries Markov \& HMM\\\scriptsize gọn nhẹ, tính được};
+\node[flowstep,minimum width=3.2cm] (a)
+  {\small\bfseries Chain Rule\\\scriptsize keeps full history};
+\node[flowstep,minimum width=3.6cm,right=.9cm of a,fill=Cream] (b)
+  {\small\bfseries Conditional Indep.\\\scriptsize prunes redundant links};
+\node[flowstep,minimum width=3.3cm,right=.9cm of b,fill=Mint] (c)
+  {\small\bfseries Markov \& HMM\\\scriptsize compact and tractable};
 \draw[arr] (a) -- (b);
 \draw[arr] (b) -- (c);
 \end{tikzpicture}
 \end{center}
-\note{Đi nhanh 1 phút slide này: không cần đọc thuộc lòng công thức, chỉ nhấn mạnh sơ đồ 3 ô phía dưới — dùng Chain Rule để tách chuỗi, rồi dùng Conditional Independence để cắt bỏ lịch sử dài lê thê thành mô hình Markov và HMM.}
+\note{%
+Cover this slide in ~1 minute: focus on the 3-box diagram below — use
+the Chain Rule to expand the sequence, then Conditional Independence to
+prune the history into Markov and HMM models.}
 \end{frame}
 
 % 4
-\begin{frame}{Markov Model: trạng thái tiến hóa theo thời gian}
-\tagline{MARKOV MODELS / CHƯA CÓ QUAN SÁT}
+\begin{frame}{Markov Model: States Evolving Over Time}
+\tagline{MARKOV MODELS / NO OBSERVATIONS YET}
 \begin{center}\chain[4]\end{center}
 \vspace{.15cm}
 \begin{columns}[T,onlytextwidth]
 \column{.49\textwidth}
-\begin{block}{Tính chất Markov bậc 1}
+\begin{block}{First-Order Markov Property}
 \[P(X_{t+1}\mid X_{1:t})=P(X_{t+1}\mid X_t)\]
 \end{block}
 \column{.47\textwidth}
-\softbox{Trực giác đời thường}{Để dự báo thời tiết \textbf{ngày mai}, biết \textbf{hôm nay} là đủ --- không cần tra lại lịch sử 30 ngày trước.}
+\softbox{Intuition}{%
+To predict \textbf{tomorrow's} weather, knowing \textbf{today} suffices
+--- no need to inspect the past 30 days.}
 \end{columns}
 \vspace{.18cm}
 \begin{itemize}
-\item \textbf{Stationarity:} Quy luật chuyển trạng thái $P(X_{t+1}\mid X_t)$ không đổi theo thời gian.
-\item \textbf{Liên hệ MDP:} Markov Model giống hệt MDP nhưng \textbf{không có hành động} --- thế giới tự vận hành.
+\item \textbf{Stationarity:} Transition dynamics $P(X_{t+1}\mid X_t)$
+stay constant over time.
+\item \textbf{Connection to MDPs:} A Markov Model is like an MDP
+\textbf{with no actions} --- the world evolves autonomously.
 \end{itemize}
-\note{Nhấn mạnh: KHÔNG phải quá khứ và tương lai độc lập tuyệt đối, mà là độc lập CÓ ĐIỀU KIỆN khi biết hiện tại $X_t$.}
+\note{%
+Emphasize: past and future are NOT marginally independent; they are
+CONDITIONALLY independent given the present $X_t$.}
 \end{frame}
 
 % 4
-\begin{frame}{Transition Model \& dòng xác suất theo ngày}
-\tagline{VÍ DỤ MARKOV CHAIN THỜI TIẾT}
+\begin{frame}{Transition Model \& Probability Flow Over Days}
+\tagline{WEATHER MARKOV CHAIN EXAMPLE}
 \begin{columns}[T,onlytextwidth]
 \column{.49\textwidth}
-\headingline{Sơ đồ chuyển trạng thái (Sun / Rain)}
+\headingline{State Transition Diagram (Sun / Rain)}
 \centering\begin{tikzpicture}[scale=.9,transform shape]
-\node[hidden,minimum size=1.1cm,fill=Cream,draw=Gold] (s) at (0,0) {\textcolor{Ink}{Sun}};
+\node[hidden,minimum size=1.1cm,fill=Cream,draw=Gold] (s) at (0,0)
+  {\textcolor{Ink}{Sun}};
 \node[hidden,minimum size=1.1cm] (r) at (3.1,0) {Rain};
 \alt<2->{\draw[arr,draw=Gold,very thick] (s) edge[loop above] node[above,font=\small\bfseries]{0.9} (s);}{\draw[arr] (s) edge[loop above] node[above,font=\small]{0.9} (s);}
 \alt<2->{\draw[arr,draw=Gold,very thick] (s) to[bend left=20] node[above,font=\small\bfseries]{0.1} (r);}{\draw[arr] (s) to[bend left=20] node[above,font=\small]{0.1} (r);}
@@ -100,69 +119,80 @@ Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
 \alt<3->{\draw[arr,draw=Blue,very thick] (r) to[bend left=20] node[below,font=\small\bfseries]{0.3} (s);}{\draw[arr] (r) to[bend left=20] node[below,font=\small]{0.3} (s);}
 \end{tikzpicture}
 \column{.47\textwidth}
-\headingline{Ma trận chuyển $A$ \& Mini-Forward}
-\[A=\begin{pmatrix}.9&.1\\.3&.7\end{pmatrix}\qquad\scriptstyle P(x_t)=\sum_{x_{t-1}} P(x_t\mid x_{t-1})P(x_{t-1})\]
-\centering\scriptsize Hàng: hôm nay; Cột: ngày mai (Sun, Rain). Tổng mỗi hàng $= 1$.
+\headingline{Transition Matrix $A$ \& Mini-Forward}
+\[A=\begin{pmatrix}.9&.1\\.3&.7\end{pmatrix}\qquad
+\scriptstyle P(x_t)=\sum_{x_{t-1}} P(x_t\mid x_{t-1})P(x_{t-1})\]
+\centering\scriptsize Rows: today; Cols: tomorrow (Sun, Rain).
+Each row sums to $1$.
 \end{columns}
 \vspace{.22cm}
 \begin{center}
 \begin{tikzpicture}[x=1cm,y=1cm]
 % Day 1
-\node[anchor=east,font=\small\bfseries,text=Ink] at (-.2,.18) {Ngày 1};
+\node[anchor=east,font=\small\bfseries,text=Ink] at (-.2,.18) {Day 1};
 \fill[Gold] (0,0) rectangle (6.0,.36);
 \node[font=\scriptsize\bfseries,text=Ink] at (3.0,.18) {100\% Sun};
-\node[anchor=west,font=\scriptsize,text=Muted] at (6.15,.18) {0\% Rain (biết chắc Nắng)};
+\node[anchor=west,font=\scriptsize,text=Muted] at (6.15,.18)
+  {0\% Rain (known Sunny)};
 
 % Day 2
 \visible<2->{
-\node[anchor=east,font=\small\bfseries,text=Ink] at (-.2,-.42) {Ngày 2};
+\node[anchor=east,font=\small\bfseries,text=Ink] at (-.2,-.42) {Day 2};
 \fill[Gold] (0,-.60) rectangle (5.4,-.24);
 \fill[Blue] (5.4,-.60) rectangle (6.0,-.24);
 \node[font=\scriptsize\bfseries,text=Ink] at (2.7,-.42) {90\% Sun};
-\node[anchor=west,font=\scriptsize,text=Blue] at (6.15,-.42) {10\% Rain \;($1.0 \times A$)};
+\node[anchor=west,font=\scriptsize,text=Blue] at (6.15,-.42)
+  {10\% Rain \;($1.0 \times A$)};
 }
 
 % Day 3
 \visible<3->{
-\node[anchor=east,font=\small\bfseries,text=Ink] at (-.2,-1.02) {Ngày 3};
+\node[anchor=east,font=\small\bfseries,text=Ink] at (-.2,-1.02) {Day 3};
 \fill[Gold] (0,-1.20) rectangle (5.04,-.84);
 \fill[Blue] (5.04,-1.20) rectangle (6.0,-.84);
 \node[font=\scriptsize\bfseries,text=Ink] at (2.52,-1.02) {84\% Sun};
-\node[anchor=west,font=\scriptsize,text=Blue] at (6.15,-1.02) {16\% Rain \;($0.9\times 0.9 + 0.3\times 0.1 = 0.84$)};
+\node[anchor=west,font=\scriptsize,text=Blue] at (6.15,-1.02)
+  {16\% Rain \;($0.9\times 0.9 + 0.3\times 0.1 = 0.84$)};
 }
 \end{tikzpicture}
 \end{center}
-\note{Bấm từng bước để lớp thấy thanh màu Vàng (Sun) rút ngắn dần từ 100\% xuống 90\% rồi 84\%, đồng thời các mũi tên tương ứng trên sơ đồ phát sáng. Đây chính là thuật toán Mini-Forward.}
+\note{%
+Step through overlays so the class sees the yellow bar (Sun) shrink
+from 100\% to 90\% to 84\% while the matching transition arrows light
+up. This is the Mini-Forward algorithm.}
 \end{frame}
 
 % 5
 \begin{frame}{Stationary Distribution \& Google PageRank}
-\tagline{PHÂN PHỐI DỪNG KHI $t \to \infty$}
+\tagline{STATIONARY DISTRIBUTION AS $t \to \infty$}
 \begin{columns}[T,onlytextwidth]
 \column{.48\textwidth}
-\headingline{Hội tụ từ mọi điểm xuất phát}
+\headingline{Convergence from Any Starting Point}
 {\scriptsize $s = sA \;\Rightarrow\; \mathbf{s_S = 0.75,\; s_R = 0.25}$}
 \vspace{.12cm}
 \begin{center}
 \begin{tikzpicture}[x=.64cm,y=2.35cm]
 \draw[Line] (0,0)--(6.2,0);\draw[Line](0,0)--(0,1.08);
 \foreach \x in {0,2,4,6}{\node[below,font=\scriptsize] at (\x,0) {\x};}
-\draw[Muted,dashed,thick](0,.75)--(6.2,.75);\node[anchor=west,font=\scriptsize\bfseries,text=Teal] at (4.3,.84){0.75};
+\draw[Muted,dashed,thick](0,.75)--(6.2,.75);
+\node[anchor=west,font=\scriptsize\bfseries,text=Teal] at (4.3,.84){0.75};
 % Curve 1: start from 100% Sun
 \draw[Gold,very thick] plot coordinates{(0,1)(1,.9)(2,.84)(3,.804)(4,.7824)(5,.76944)(6,.76166)};
 \foreach \x/\y in {0/1,1/.9,2/.84,3/.804,4/.7824,5/.76944,6/.76166}{\fill[Gold](\x,\y) circle (1.6pt);}
-\node[anchor=west,font=\scriptsize\bfseries,text=Ink] at (.15,1.04){Bắt đầu 100\% Nắng};
+\node[anchor=west,font=\scriptsize\bfseries,text=Ink] at (.15,1.04)
+  {Start 100\% Sun};
 % Curve 2: start from 100% Rain (0% Sun)
 \visible<2->{
 \draw[Blue,very thick] plot coordinates{(0,0)(1,.3)(2,.48)(3,.588)(4,.6528)(5,.6917)(6,.715)};
 \foreach \x/\y in {0/0,1/.3,2/.48,3/.588,4/.6528,5/.6917,6/.715}{\fill[Blue](\x,\y) circle (1.6pt);}
-\node[anchor=west,font=\scriptsize\bfseries,text=Blue] at (1.1,.18){Bắt đầu 100\% Mưa};
+\node[anchor=west,font=\scriptsize\bfseries,text=Blue] at (1.1,.18)
+  {Start 100\% Rain};
 }
-\node[below,font=\scriptsize,text=Muted] at (3.1,-.14){Số ngày $t$};
+\node[below,font=\scriptsize,text=Muted] at (3.1,-.14){Day $t$};
 \end{tikzpicture}
 \end{center}
 \column{.48\textwidth}
-\headingline{Ứng dụng: Google PageRank}
+\headingline{Application: Google PageRank}
 \begin{center}
 \begin{tikzpicture}[scale=.86,transform shape]
 \only<1>{
@@ -170,14 +200,16 @@ Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
   \node[hidden,minimum size=.95cm,align=center] (b) at (3.0,1.35) {\scriptsize B\\25\%};
   \node[hidden,minimum size=.95cm,align=center] (c) at (3.0,-.25) {\scriptsize C\\25\%};
   \node[hidden,minimum size=.95cm,align=center] (d) at (0,-.25) {\scriptsize D\\25\%};
-  \node[font=\scriptsize,text=Muted] at (1.5,-1.05) {Ban đầu ($t=1$): mọi trang bằng nhau};
+  \node[font=\scriptsize,text=Muted] at (1.5,-1.05)
+    {Initially ($t=1$): all pages equal};
 }
 \only<2->{
   \node[hidden,minimum size=.82cm,align=center] (a) at (0,1.35) {\scriptsize A\\22\%};
   \node[hidden,minimum size=1.32cm,fill=Mint,draw=Teal,very thick,align=center] (b) at (3.0,1.35) {\footnotesize\textbf{B}\\\textbf{36\%}};
   \node[hidden,minimum size=.92cm,align=center] (c) at (3.0,-.25) {\scriptsize C\\27\%};
   \node[hidden,minimum size=.76cm,align=center] (d) at (0,-.25) {\scriptsize D\\15\%};
-  \node[font=\scriptsize\bfseries,text=Teal] at (1.5,-1.05) {Dài hạn ($t\to\infty$): B phồng to nhất!};
+  \node[font=\scriptsize\bfseries,text=Teal] at (1.5,-1.05)
+    {Long run ($t\to\infty$): B dominates!};
 }
 \draw[arr] (a) to[bend left=12] (b);
 \draw[arr] (a) to[bend right=12] (d);
@@ -185,36 +217,46 @@ Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
 \draw[arr] (c) to[bend left=16] (b);
 \draw[arr] (b) to[bend left=16] (c);
 \draw[arr] (c) to (a);
-\draw[em,dashed] (a) to[bend left=36] node[above,font=\scriptsize,text=Muted]{nhảy ngẫu nhiên $c$} (b);
+\draw[em,dashed] (a) to[bend left=36]
+  node[above,font=\scriptsize,text=Muted]{random jump $c$} (b);
 \end{tikzpicture}
 \end{center}
 \vspace{-.08cm}
-{\scriptsize Bấm link ($1-c$) hoặc nhảy ngẫu nhiên ($c$). Trang càng nhiều link trỏ tới càng giữ nhiều người lướt web.}
+{\scriptsize Follow a link ($1-c$) or jump randomly ($c$). Pages with more
+incoming links retain more surfers.}
 \end{columns}
-\note{Bước 1: bắt đầu Nắng đi xuống 0.75. Bước 2: bắt đầu Mưa đi lên đúng 0.75! Bước 3-4: liên hệ Google PageRank — ban đầu 4 trang đều 25\%, chạy lâu thì Trang B phồng to nhất vì được cả A, C, D trỏ vào.}
+\note{%
+Step 1: starting Sunny drops to 0.75. Step 2: starting Rainy rises to
+exactly 0.75! Steps 3-4: connect to Google PageRank — starting uniform at
+25\%, page B ends up largest because A, C, and D all link to it.}
 \end{frame}
 
 % 6
-\begin{frame}{Hidden Markov Model \& bộ tham số $\lambda=(\pi,A,B)$}
+\begin{frame}{Hidden Markov Model \& Parameters $\lambda=(\pi,A,B)$}
 \tagline{HIDDEN MARKOV MODELS}
-\small Markov Chain chưa đủ vì agent \textbf{không thấy trực tiếp $X_t$}, mà phải dựa vào \textbf{quan sát $E_t$} để suy luận ngược.
+\small A Markov Chain is not enough when the agent \textbf{cannot directly
+observe $X_t$} and must infer it from \textbf{observations $E_t$}.
 \vspace{.16cm}
 \begin{center}\hmmgraph\end{center}
 \vspace{.16cm}
 \begin{columns}[T,onlytextwidth]
 \column{.31\textwidth}
-\softbox{1. Initial $\pi$}{$\pi_i = P(X_1=i)$\\Phân phối trạng thái ban đầu.}
+\softbox{1. Initial $\pi$}{$\pi_i = P(X_1=i)$\\Initial state distribution.}
 \column{.32\textwidth}
-\softbox{2. Transition $A$}{$A_{ij} = P(X_{t+1}=j\mid X_t=i)$\\Trạng thái ẩn đổi theo thời gian.}
+\softbox{2. Transition $A$}{$A_{ij} = P(X_{t+1}=j\mid X_t=i)$\\Hidden states evolve over time.}
 \column{.32\textwidth}
-\softbox{3. Emission $B$}{$B_j(e) = P(E_t=e\mid X_t=j)$\\Trạng thái ẩn sinh ra quan sát.}
+\softbox{3. Emission $B$}{$B_j(e) = P(E_t=e\mid X_t=j)$\\Hidden states generate observations.}
 \end{columns}
-\note{Chỉ rõ hai chiều trên đồ thị: chiều ngang là Transition (A), chiều dọc là Emission (B). Nhắc lớp đừng nhầm chiều mũi tên: trạng thái ẩn sinh ra quan sát, khi suy luận ta dùng Bayes để đi ngược lại.}
+\note{%
+Point out the two directions on the graph: horizontal arrows are
+Transitions (A), vertical arrows are Emissions (B). Remind students not
+to reverse the causal arrow: hidden states generate observations, and
+Bayes' rule infers backward.}
 \end{frame}
 
 % 7
-\begin{frame}{Ví dụ trực quan: Ghostbusters (Săn ma bằng Sonar)}
-\tagline{HMM TRONG THỰC TẾ}
+\begin{frame}{Visual Example: Ghostbusters (Sonar Tracking)}
+\tagline{HMMS IN PRACTICE}
 \begin{columns}[T,onlytextwidth]
 \column{.51\textwidth}
 \begin{center}
@@ -255,42 +297,50 @@ Mỗi sáng bạn chỉ quan sát đồng nghiệp có mang ô hay không.
 \draw[black,thick] (0,0) rectangle (5,4);
 \end{tikzpicture}
 \end{center}
-\only<1>{\scriptsize\textbf{Bước 1 ($T=1$):} Biết vị trí con ma (ô đỏ \textbf{1.00}, chấm đen).}
-\only<2>{\scriptsize\textbf{Bước 2 ($T=2$, Elapse):} Ma đi sang phải $\to$ đỏ giảm còn \textbf{0.76}, lan tím sang các ô quanh (\textit{bất định tăng}).}
-\only<3>{\scriptsize\textbf{Bước 3 (Observe):} Đo ô viền \textbf{\textcolor{orange}{Cam}} (gần) $\to$ xác suất co gọn lên \textbf{0.89} (\textit{bất định giảm}).}
+\only<1>{\scriptsize\textbf{Step 1 ($T=1$):} Ghost position is known
+(red cell \textbf{1.00}, black dot).}
+\only<2>{\scriptsize\textbf{Step 2 ($T=2$, Elapse):} Ghost moves right
+$\to$ red drops to \textbf{0.76}, purple spreads (\textit{uncertainty grows}).}
+\only<3>{\scriptsize\textbf{Step 3 (Observe):} Sonar reads
+\textbf{\textcolor{orange}{Orange}} (close) $\to$ belief sharpens to
+\textbf{0.89} (\textit{uncertainty drops}).}
 \column{.45\textwidth}
-\headingline{Ánh xạ vào bộ ba $(\pi, A, B)$}
+\headingline{Mapping to $(\pi, A, B)$}
 \begin{itemize}
-\item\scriptsize \textbf{Trạng thái ẩn $X_t$:} Ô con ma đang đứng trên lưới.
-\item\scriptsize \textbf{Transition $A$:} Ma đi theo chiều kim đồng hồ (76\%), đôi khi đi lệch hoặc đứng yên.
-\item\scriptsize \textbf{Emission $B$:} Màu cảm biến Sonar theo khoảng cách Manhattan $d$.
+\item\scriptsize \textbf{Hidden state $X_t$:} Ghost's grid cell.
+\item\scriptsize \textbf{Transition $A$:} Moves clockwise (76\%),
+occasionally drifts or stays.
+\item\scriptsize \textbf{Emission $B$:} Sonar color by Manhattan distance $d$.
 \end{itemize}
 \vspace{.12cm}
 \onslide<3->{
-{\scriptsize\textbf{\textcolor{Navy}{Ví dụ bảng $B = P(\text{Màu}\mid d)$:}}\par\vspace{.06cm}}
+{\scriptsize\textbf{\textcolor{Navy}{Example table $B = P(\text{Color}\mid d)$:}}\par\vspace{.06cm}}
 \renewcommand{\arraystretch}{1.15}
 \scriptsize
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Khoảng cách $d$} & \textbf{Đỏ} & \textbf{\textcolor{orange!85!black}{Cam}} & \textbf{Xanh}\\\midrule
-$d = 0\text{--}1$ (rất gần) & 0.80 & \textcolor{orange!85!black}{\textbf{0.15}} & 0.05\\
-$d = 2$ (gần) & 0.10 & \textcolor{orange!85!black}{\textbf{0.75}} & 0.15\\
-$d = 3$ (hơi xa) & 0.05 & \textcolor{orange!85!black}{\textbf{0.25}} & 0.70\\
-$d \ge 4$ (xa) & 0.02 & \textcolor{orange!85!black}{\textbf{0.08}} & 0.90\\\bottomrule
+\textbf{Distance $d$} & \textbf{Red} & \textbf{\textcolor{orange!85!black}{Orange}} & \textbf{Blue}\\\midrule
+$d = 0\text{--}1$ (very close) & 0.80 & \textcolor{orange!85!black}{\textbf{0.15}} & 0.05\\
+$d = 2$ (close) & 0.10 & \textcolor{orange!85!black}{\textbf{0.75}} & 0.15\\
+$d = 3$ (medium) & 0.05 & \textcolor{orange!85!black}{\textbf{0.25}} & 0.70\\
+$d \ge 4$ (far) & 0.02 & \textcolor{orange!85!black}{\textbf{0.08}} & 0.90\\\bottomrule
 \end{tabular}
 }
 \end{columns}
-\note{Bấm 3 bước trên lưới Ghostbusters: Bước 1 biết chắc 1.00 -> Bước 2 ma di chuyển làm bất định lan ra (0.76 và các ô tím 0.06) -> Bước 3 đo cảm biến viền Cam làm xác suất co gọn về 0.89!}
+\note{%
+Step through the 3 Ghostbusters overlays: Step 1 known 1.00 -> Step 2
+ghost motion spreads uncertainty (0.76 and purple 0.06 cells) -> Step 3
+Orange sonar reading sharpens belief to 0.89.}
 \end{frame}
 
 % 9
-\begin{frame}{Hai giả định độc lập có điều kiện}
+\begin{frame}{Two Conditional Independence Assumptions}
 \tagline{CONDITIONAL INDEPENDENCE}
 \begin{columns}[T,onlytextwidth]
 \column{.48\textwidth}
-\softbox{1. Markov ẩn}{$P(X_{t+1}\mid X_{1:t})=P(X_{t+1}\mid X_t)$}
+\softbox{1. Hidden Markov}{$P(X_{t+1}\mid X_{1:t})=P(X_{t+1}\mid X_t)$}
 \column{.48\textwidth}
-\softbox{2. Quan sát độc lập có điều kiện}{$P(E_t\mid X_{1:T},E_{1:t-1})=P(E_t\mid X_t)$}
+\softbox{2. Conditionally Independent Emissions}{$P(E_t\mid X_{1:T},E_{1:t-1})=P(E_t\mid X_t)$}
 \end{columns}
 \vspace{.18cm}
 \begin{center}
@@ -301,32 +351,49 @@ $d \ge 4$ (xa) & 0.02 & \textcolor{orange!85!black}{\textbf{0.08}} & 0.90\\\bott
   \draw[em](x\i)--(e\i);
 }
 \draw[arr](x1)--(x2);\draw[arr](x2)--(x3);
-\draw[Gold,very thick,dashed,rounded corners=6pt] (e1.west) -- ++(-.38,0) |- ([yshift=.18cm]x1.north) -- ([yshift=.18cm]x2.north) -| ([xshift=.38cm]e2.east) -- (e2.east);
-\node[font=\scriptsize\bfseries,text=Navy] at (1.25,.82) {Khi chưa biết $X_1, X_2$, các quan sát $E_1, E_2$ vẫn tương quan qua $X_1 \to X_2$};
+\draw[Gold,very thick,dashed,rounded corners=6pt]
+  (e1.west) -- ++(-.38,0) |- ([yshift=.18cm]x1.north) --
+  ([yshift=.18cm]x2.north) -| ([xshift=.38cm]e2.east) -- (e2.east);
+\node[font=\scriptsize\bfseries,text=Navy] at (1.25,.82)
+  {Without knowing $X_1, X_2$, observations $E_1$ and $E_2$ remain
+  correlated via $X_1 \to X_2$};
 \end{tikzpicture}
 \end{center}
-\note{Giải thích trực quan: hôm qua thấy mang ô => khả năng hôm qua mưa cao => hôm nay dễ mưa => hôm nay dễ thấy mang ô. Chỉ khi BIẾT CHẮC $X_2$ thì $E_2$ mới độc lập với $E_1$.}
+\note{%
+Intuition: seeing an umbrella yesterday makes rain yesterday likely,
+which makes rain today likely, which makes an umbrella today likely.
+Only given $X_2$ does $E_2$ become independent of $E_1$.}
 \end{frame}
 
 % 9
-\begin{frame}{Weather HMM: mô hình hoàn chỉnh}
+\begin{frame}{Weather HMM: Complete Model}
 \tagline{WEATHER MODEL}
-\small Thứ tự trạng thái: \textbf{Rain, Sun}. Thứ tự quan sát: \textbf{Umbrella, No umbrella}.
+\small State order: \textbf{Rain, Sun}. Observation order: \textbf{Umbrella, No umbrella}.
 \vspace{.12cm}
 \begin{columns}[T,onlytextwidth]
 \column{.28\textwidth}\headingline{Initial $\pi$}\[\begin{pmatrix}.5&.5\end{pmatrix}\]\centering\scriptsize (Rain, Sun)
-\column{.34\textwidth}\headingline{Transition $A$}\[\begin{pmatrix}.7&.3\\.3&.7\end{pmatrix}\]\centering\scriptsize Hàng: $t$, Cột: $t+1$
-\column{.33\textwidth}\headingline{Emission $B$}\[\begin{pmatrix}.9&.1\\.2&.8\end{pmatrix}\]\centering\scriptsize Hàng: R/S, Cột: U/No-U
+\column{.34\textwidth}\headingline{Transition $A$}\[\begin{pmatrix}.7&.3\\.3&.7\end{pmatrix}\]\centering\scriptsize Rows: $t$, Cols: $t+1$
+\column{.33\textwidth}\headingline{Emission $B$}\[\begin{pmatrix}.9&.1\\.2&.8\end{pmatrix}\]\centering\scriptsize Rows: R/S, Cols: U/No-U
 \end{columns}
 \vspace{.18cm}
-\begin{center}\begin{tikzpicture}[node distance=1.8cm]\node[hidden] (x1) {$R_1$};\node[hidden,right=of x1] (x2) {$R_2$};\node[obs,below=.65cm of x1] (e1) {$U_1$};\node[obs,below=.65cm of x2] (e2) {$U_2$};\draw[arr](x1)--(x2);\draw[em](x1)--(e1);\draw[em](x2)--(e2);\node[anchor=west,text=Navy,font=\small\bfseries] at ([xshift=.4cm]e2.east) {Quan sát: Có ô, Có ô};\end{tikzpicture}\end{center}
-\note{Giới thiệu trọn vẹn bộ tham số Weather HMM đối xứng (mưa giữ mưa 0.7, nắng giữ nắng 0.7) để dùng xuyên suốt cho phần tính xác suất đồng thời và phần suy luận Filtering phía sau.}
+\begin{center}\begin{tikzpicture}[node distance=1.8cm]
+\node[hidden] (x1) {$R_1$};
+\node[hidden,right=of x1] (x2) {$R_2$};
+\node[obs,below=.65cm of x1] (e1) {$U_1$};
+\node[obs,below=.65cm of x2] (e2) {$U_2$};
+\draw[arr](x1)--(x2);\draw[em](x1)--(e1);\draw[em](x2)--(e2);
+\node[anchor=west,text=Navy,font=\small\bfseries] at ([xshift=.4cm]e2.east)
+  {Observed: Umbrella, Umbrella};
+\end{tikzpicture}\end{center}
+\note{%
+Introduce the symmetric Weather HMM parameters (0.7 persistence) used
+throughout the joint probability and Filtering sections.}
 \end{frame}
 
 % 10
-\begin{frame}{Từ đồ thị đến Joint Probability}
-\tagline{FACTORIZATION / MINH HỌA VỚI $T=2$}
-\begin{block}{Phân phối xác suất đồng thời của cả chuỗi}
+\begin{frame}{From Graph to Joint Probability}
+\tagline{FACTORIZATION / ILLUSTRATED FOR $T=2$}
+\begin{block}{Joint Probability Distribution of the Full Sequence}
 \[P(x_{1:T},e_{1:T})=\underbrace{P(x_1)}_{\text{Initial}}\underbrace{\prod_{t=2}^{T}P(x_t\mid x_{t-1})}_{\text{Transition}}\underbrace{\prod_{t=1}^{T}P(e_t\mid x_t)}_{\text{Emission}}\]
 \end{block}
 \vspace{.14cm}
@@ -345,21 +412,24 @@ $d \ge 4$ (xa) & 0.02 & \textcolor{orange!85!black}{\textbf{0.08}} & 0.90\\\bott
 \node[font=\scriptsize\bfseries,text=Blue,above=.04cm of r1] {0.5};
 \end{tikzpicture}
 \column{.68\textwidth}
-\headingline{Ví dụ ($T=2$): 2 ngày đều Mưa và đều thấy Ô}
+\headingline{Example ($T=2$): 2 Rainy days, both with Umbrella}
 {\small\[P(R_1,R_2,U_1,U_2)=\textcolor{Blue}{\underbrace{P(R_1)}_{0.5}}\!\times\!\textcolor{Teal}{\underbrace{P(U_1\mid R_1)}_{0.9}}\!\times\!\textcolor{orange!85!black}{\underbrace{P(R_2\mid R_1)}_{0.7}}\!\times\!\textcolor{Teal}{\underbrace{P(U_2\mid R_2)}_{0.9}}=\mathbf{0.2835}\]}
 \end{columns}
 }
-\note{Dùng ngay bộ số Weather HMM vừa giới thiệu ở slide trước để tính xác suất một kịch bản cụ thể. Chỉ vào từng màu trên đồ thị khớp với 4 thừa số.}
+\note{%
+Use the symmetric Weather HMM parameters just introduced to compute the
+probability of a concrete path. Match each colored factor to the graph.}
 \end{frame}
 
 % 12
-\begin{frame}{Bản đồ 4 bài toán cốt lõi trên HMM}
+\begin{frame}{Map of Four Core HMM Inference Tasks}
 \tagline{INFERENCE TASKS ON HMMS}
 \begin{center}
 \begin{tikzpicture}[x=1cm,y=1cm]
 % Shaded observed window
 \fill[Mint,rounded corners=4pt] (-.55,-.48) rectangle (5.75,.52);
-\node[font=\scriptsize\bfseries,text=Teal] at (2.6,.72) {Đã quan sát dữ liệu $e_{1:t}$};
+\node[font=\scriptsize\bfseries,text=Teal] at (2.6,.72)
+  {Observed evidence $e_{1:t}$};
 % Timeline axis
 \draw[Line,very thick,-{Latex[length=2.2mm]}] (-.8,0) -- (10.2,0);
 \foreach \x/\lbl in {0/$1$, 2.2/$s$, 5.2/$t$, 8.2/$t+k$}{
@@ -371,7 +441,7 @@ $d \ge 4$ (xa) & 0.02 & \textcolor{orange!85!black}{\textbf{0.08}} & 0.90\\\bott
 % Callout arrows
 \node[font=\scriptsize\bfseries,text=Blue] at (2.2,-1.05) {Smoothing};
 \draw[arr,thin] (2.2,-.82) -- (2.2,-.42);
-\node[font=\scriptsize\bfseries,text=Teal] at (5.2,-1.05) {Filtering (Trọng tâm)};
+\node[font=\scriptsize\bfseries,text=Teal] at (5.2,-1.05) {Filtering (Focus)};
 \draw[arr,Teal,thick] (5.2,-.82) -- (5.2,-.42);
 \node[font=\scriptsize\bfseries,text=Ink] at (8.2,-1.05) {Prediction};
 \draw[arr,thin] (8.2,-.82) -- (8.2,-.42);
@@ -380,13 +450,20 @@ $d \ge 4$ (xa) & 0.02 & \textcolor{orange!85!black}{\textbf{0.08}} & 0.90\\\bott
 \vspace{.12cm}
 \begin{columns}[T,onlytextwidth]
 \column{.48\textwidth}
-\softbox{\textcolor{Teal}{1. Filtering:} $P(X_t \mid e_{1:t})$}{Ước lượng trạng thái \textbf{hiện tại} khi dữ liệu mới đến liên tục.}
+\softbox{\textcolor{Teal}{1. Filtering:} $P(X_t \mid e_{1:t})$}{%
+Estimate the \textbf{current} state as new evidence streams in.}
 \vspace{.12cm}
-\softbox{2. Prediction: $P(X_{t+k} \mid e_{1:t})$}{Dự đoán trạng thái ở \textbf{tương lai} sau $k$ bước không có thêm quan sát.}
+\softbox{2. Prediction: $P(X_{t+k} \mid e_{1:t})$}{%
+Predict a \textbf{future} state $k$ steps ahead without new evidence.}
 \column{.48\textwidth}
-\softbox{3. Smoothing: $P(X_s \mid e_{1:t}),\; s < t$}{Dùng dữ liệu mới để ước lượng lại trạng thái \textbf{quá khứ} chính xác hơn.}
+\softbox{3. Smoothing: $P(X_s \mid e_{1:t}),\; s < t$}{%
+Use later evidence to refine \textbf{past} state estimates.}
 \vspace{.12cm}
-\softbox{4. Decoding: $\arg\max_{x_{1:t}} P(x_{1:t} \mid e_{1:t})$}{Tìm \textbf{cả chuỗi trạng thái} ẩn hợp lý nhất (thuật toán Viterbi).}
+\softbox{4. Decoding: $\arg\max_{x_{1:t}} P(x_{1:t} \mid e_{1:t})$}{%
+Find the \textbf{most likely sequence} of hidden states (Viterbi algorithm).}
 \end{columns}
-\note{Slide kết phần 1: khi đã mô hình hóa xong $(\pi, A, B)$, đây là 4 câu hỏi lớn nhất ta có thể đặt ra trên HMM. Khoanh nổi Filtering để mở đường tự nhiên cho phần thuật toán suy luận tiếp theo.}
+\note{%
+Wrap up Part 1: once $(\pi, A, B)$ is modeled, these are the four key
+queries on an HMM. Highlight Filtering to transition smoothly into
+Part 2's inference algorithms.}
 \end{frame}
