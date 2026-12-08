@@ -432,28 +432,23 @@ probability of a concrete path. Match each colored factor to the graph.}
 \draw[Line,very thick,-{Latex[length=2.2mm]}] (-.8,0) -- (10.0,0);
 \foreach \x/\lbl in {0/$1$, 2.2/$s$, 5.2/$t$, 8.2/$t+k$}{
   \fill[Navy] (\x,0) circle (2.4pt);
-  \node[below=.08cm,font=\scriptsize,text=Muted] at (\x,0) {\lbl};
+  \node[below=.16cm,font=\scriptsize,text=Muted] at (\x,0) {\lbl};
 }
 \fill[Teal] (5.2,0) circle (3.4pt);
 \draw[Teal,very thick] (5.2,0) circle (6.5pt);
-\node[font=\scriptsize\bfseries,text=Teal] at (5.2,-.88)
+\node[font=\scriptsize\bfseries,text=Teal] at (5.2,-1.02)
   {Filtering: estimate current $X_t$};
-\draw[arr,Teal,thick] (5.2,-.68) -- (5.2,-.36);
-\node[font=\tiny,text=Muted] at (2.2,-.62) {(past: Smoothing)};
-\node[font=\tiny,text=Muted] at (8.2,-.62) {(future: Prediction)};
+\draw[arr,Teal,thick] (5.2,-.82) -- (5.2,-.50);
+\node[font=\tiny,text=Muted] at (2.2,-.68) {(past: Smoothing)};
+\node[font=\tiny,text=Muted] at (8.2,-.68) {(future: Prediction)};
 \end{tikzpicture}
 \end{center}
-\vspace{.08cm}
+\vspace{.1cm}
 \begin{block}{Filtering (Monitoring) --- Core Inference Task}
 \[b_t(x) = P(X_t = x \mid e_{1:t})\]
 \end{block}
 \vspace{.12cm}
-\begin{columns}[T,onlytextwidth]
-\column{.48\textwidth}
-\softbox{Why not brute-force Joint Prob.?}{Summing over all hidden paths $x_{1:t}$ takes $N^t$ combinations --- intractable for long sequences.}
-\column{.48\textwidth}
-\softbox{Next: Online Filtering (Part 2)}{Maintain belief $b_t(x)$ recursively in $O(N^2)$ per step via \textbf{Predict ($A$)} and \textbf{Update ($B$)}.}
-\end{columns}
+\softbox{Why not brute-force Joint Probability?}{Summing over all hidden paths $x_{1:t}$ requires $N^t$ combinations --- intractable for long sequences, so we need an efficient recursive algorithm.}
 \note{%
 Bridge directly from Joint Probability to Part 2: in practice we only
 observe e_{1:t} and want the current hidden state distribution b_t(x) =
