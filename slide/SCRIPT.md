@@ -1,429 +1,681 @@
-# Script thuyết trình — Người 2: Inference, Visualization & Live Demo
+# Presentation Script — Hidden Markov Models
 
-Slide: `slide/sections/presenter2.tex` (12 slide) · Notebook: `demo_presenter2.ipynb`
+Slides: `slide/main.tex` (`sections/presenter1.tex` + `sections/presenter2.tex`, 24 frames)
+Notebook: `demo_presenter2.ipynb`
 
-Quy ước trong script:
+**How to read this script**
 
-- **Lời nói** là phần đọc ra. Không cần học thuộc từng chữ, nhưng nên thuộc câu mở và câu chuyển ý của mỗi slide.
-- `[HÀNH ĐỘNG]` là việc cần làm: bấm, chỉ tay, chuyển sang notebook.
-- ⏱ là thời lượng. Cột "Bản đầy đủ" là khi nói hết nội dung; cột "Bản 16 phút" là khi phải giữ đúng phân bổ ban đầu.
-
----
-
-## 0. Tổng quan thời lượng
-
-| # | Slide | Bản đầy đủ | Bản 16 phút | Ghi chú cắt |
-|---|---|---|---|---|
-| 1 | Filtering: hôm nay trời có mưa không? | 1.5' | 1.5' | |
-| 2 | Weather HMM: 5 ngày quan sát | 2' | 1.5' | Bỏ câu hỏi tương tác với lớp |
-| 3 | Code Filtering và tính tay ngày 2 | 2.5' | 1' | Không đổi `obs`, chỉ chạy một lần |
-| 4 | Forward Algorithm | 3' | 2.5' | Chỉ chạy cell so sánh, bỏ benchmark |
-| 5 | Robot trên lưới 4×5: mô hình | 1' | 1' | |
-| 6 | Robot trên lưới: từng bước | 2' | 1.5' | Không tính tay ô (3,2) |
-| 7 | Particle Filtering | 2' | 1.5' | |
-| 8 | Demo robot 10 m × 10 m | 3' | 2' | Bỏ phần chạy lại với M = 20 |
-| 9 | DBN | 1.5' | 1' | Không mở notebook |
-| 10 | Ứng dụng thực tế: tổng quan | 1' | 0.5' | Chỉ đọc cột "Trạng thái ẩn" |
-| 11 | Nhận dạng giọng nói | 1.5' | 0.5' | Nói một câu nối với Forward rồi qua |
-| 12 | GPS map matching + kết | 1.5' | 1.5' | |
-| | **Tổng** | **~22.5'** | **~16'** | |
-
-Mốc kiểm tra giờ cho bản 16 phút (tính từ lúc người 2 bắt đầu):
-
-- Hết slide 3: **4'**
-- Hết slide 6: **9'**
-- Hết slide 8: **12.5'**
-- Hết slide 12: **16'**
-
-Nếu đến mốc mà bị trễ quá 1 phút: bỏ demo M = 20, nói slide 11 trong một câu.
+- Quoted blocks (`>`) are what you say. You do not need to memorize them word for word, but know the **opening line** and the **transition line** of every slide by heart.
+- `[CLICK]` advances an overlay on the same slide. `[ACTION]` is something you do: point, switch to the notebook, pause.
+- ⏱ is the time budget. Frame numbers match the counter in the slide footer.
 
 ---
 
-## 1. Chuẩn bị trước khi lên
+## 0. Timing overview
 
-- [ ] Mở `demo_presenter2.ipynb` và **Run All** trước khi lên. Kiểm tra animation phần 3 đã hiện.
-- [ ] Zoom notebook 150% trở lên, theme sáng, tắt thông báo hệ thống.
-- [ ] Đặt PDF slide và notebook ở hai cửa sổ cạnh nhau, chuyển qua lại bằng Alt+Tab.
-- [ ] Nhớ các số chính:
+Target: **30 minutes** before Q&A (Presenter 1: 14', Presenter 2: 16').
 
-| Ý | Số |
+| Frame | Slide | Full | 30-min version |
+|---|---|---|---|
+| 1 | Cover | 0.5' | 0.5' |
+| **Presenter 1 — Modeling** | | | |
+| 2 | Motivation: Hidden World & Observed Data | 1.5' | 1.5' |
+| 3 | Three Core Probability Rules | 1' | 1' |
+| 4 | Markov Model | 1' | 1' |
+| 5 | Transition Model & Probability Flow | 1.5' | 1.5' |
+| 6 | Stationary Distribution & PageRank | 1.5' | 1.5' |
+| 7 | HMM & Parameters (π, A, B) | 1.5' | 1.5' |
+| 8 | Ghostbusters (Sonar Tracking) | 1.5' | 1.5' |
+| 9 | Two Conditional Independence Assumptions | 1' | 1' |
+| 10 | Weather HMM: Complete Model | 1' | 1' |
+| 11 | From Graph to Joint Probability | 1' | 1' |
+| 12 | Map of Four Inference Tasks + handoff | 1' | 1' |
+| | *Presenter 1 subtotal* | *14'* | *14'* |
+| **Presenter 2 — Inference & Coding** | | | |
+| 13 | Filtering: Is It Raining Today? | 1.5' | 1.5' |
+| 14 | Weather HMM: 5 Days | 2' | 1.5' |
+| 15 | Filtering Code & Hand Calculation | 2.5' | 1' |
+| 16 | Forward Algorithm | 3' | 2.5' |
+| 17 | Robot on a 4×5 Grid | 1' | 1' |
+| 18 | Grid Robot: Step by Step | 2' | 1.5' |
+| 19 | Particle Filtering | 2' | 1.5' |
+| 20 | Demo: Robot Localization | 3' | 2' |
+| 21 | Dynamic Bayesian Network | 1.5' | 1' |
+| 22 | Real-World Applications overview | 1' | 0.5' |
+| 23 | Spoken Digit Recognition | 1.5' | 0.5' |
+| 24 | GPS Map Matching + closing | 2' | 1.5' |
+| | *Presenter 2 subtotal* | *22.5'* | *16'* |
+| | **Total** | **37'** | **30.5'** |
+
+What gets cut in the 30-min version (Presenter 2 only):
+
+- Frame 14: skip the question to the audience.
+- Frame 15: run the cell once; do not change `obs`.
+- Frame 16: run the comparison cell, skip the benchmark.
+- Frame 18: skip the hand calculation for cell (3,2).
+- Frame 20: skip the re-run with `M = 20`.
+- Frame 21: do not open the notebook.
+- Frame 23: one sentence only.
+
+**Clock checkpoints** (from the start of the talk):
+
+| End of frame | Time |
 |---|---|
-| Weather, P(Mưa) từng ngày | 0.818 → 0.883 → 0.191 → 0.731 → 0.867 |
-| Forward, ví dụ thời tiết | P(e₁:₅) = 0.0343; T = 16: vét cạn ≈ 387 ms, Forward ≈ 0.04 ms |
-| Lưới, ô cao nhất | 24% → 88% → 99% |
-| Particle demo, sai số | 4.2 m → ~0.15 m sau 5 bước |
+| 6 (PageRank) | 7.5' |
+| 12 (handoff) | 14.5' |
+| 15 (code) | 18.5' |
+| 18 (grid) | 23.5' |
+| 20 (demo) | 27' |
+| 24 (closing) | 30.5' |
 
-- [ ] **Phương án dự phòng:** nếu kernel lỗi hoặc máy treo, *không sửa trên sân khấu*. Nói "kết quả giống trên slide" và đi tiếp. Slide 2, 3, 4, 8 đều có sẵn hình hoặc số liệu.
-
----
-
-## 2. Script chi tiết
-
-### Slide 1 — Filtering: hôm nay trời có mưa không? ⏱ 1.5'
-
-**Mục tiêu:** người nghe nhớ vòng lặp **Predict → Update → Normalize**. Mọi thứ phía sau đều dựa trên vòng lặp này.
-
-**Lời nói:**
-
-> Cảm ơn bạn [tên người 1]. Phần trước đã có đủ ba thứ: phân phối ban đầu π, ma trận chuyển A và ma trận phát xạ B. Phần của em trả lời câu hỏi tiếp theo: **có mô hình rồi thì suy luận thế nào?**
->
-> Quay lại ví dụ quen thuộc. Em ngồi trong phòng không có cửa sổ, nên không biết ngoài trời mưa hay nắng. Thứ duy nhất em thấy là người đồng nghiệp đi vào có mang ô hay không. Câu hỏi: sau một chuỗi ngày quan sát, **hôm nay xác suất trời mưa là bao nhiêu?**
->
-> Đại lượng cần tính gọi là *belief*, niềm tin, ký hiệu b_t: xác suất của trạng thái hôm nay khi đã biết mọi quan sát tới hôm nay.
-
-`[CHỈ VÀO SƠ ĐỒ BÊN PHẢI]`
-
-> Mỗi ngày chỉ làm ba bước.
->
-> **Một, Predict.** Qua một ngày mới, thời tiết có thể đổi, nên em đẩy niềm tin qua ma trận A. Lúc này chưa nhìn thấy gì mới, nên niềm tin luôn *kém chắc chắn hơn*.
->
-> **Hai, Update.** Đồng nghiệp bước vào, em thấy có ô hay không. Em nhân niềm tin với xác suất phát xạ B: trạng thái nào giải thích quan sát tốt hơn thì được tăng trọng số.
->
-> **Ba, Normalize.** Chia cho tổng để các xác suất cộng lại bằng 1.
->
-> Điểm quan trọng: b_t đã tóm tắt toàn bộ quá khứ, nên em không cần nhớ lại các ngày trước. Mỗi bước chỉ tốn O(N²).
-
-**Chuyển ý:** "Ba bước nghe còn trừu tượng. Mình chạy thử với 5 ngày cụ thể."
+If you are more than 1 minute behind at a checkpoint, drop the next optional item.
 
 ---
 
-### Slide 2 — Ví dụ Weather HMM: 5 ngày quan sát ⏱ 2'
+## 1. Before going on stage
 
-**Mục tiêu:** thấy niềm tin "nhảy" theo bằng chứng, đặc biệt ở ngày 3.
+- [ ] Open `demo_presenter2.ipynb` and **Run All**. Check that the Part 3 animation renders.
+- [ ] Zoom the notebook to at least 150%, light theme, notifications off.
+- [ ] Keep the slide PDF and the notebook as two windows, switch with Alt+Tab.
+- [ ] Rehearse the overlay clicks in frames 2, 5, 6, 8, 11: clicking too fast skips the build-up.
+- [ ] Key numbers to remember:
 
-**Lời nói:**
+| Topic | Number |
+|---|---|
+| Markov chain (frame 5) | Sun: 100% → 90% → 84%; stationary 75% Sun / 25% Rain |
+| Joint probability (frame 11) | 0.5 × 0.9 × 0.7 × 0.9 = 0.2835 |
+| Filtering, P(Rain) per day | 0.818 → 0.883 → 0.191 → 0.731 → 0.867 |
+| Forward, weather example | P(e₁:₅) = 0.0343; T = 16: brute force ≈ 387 ms, Forward ≈ 0.04 ms |
+| Grid robot, top cell | 24% → 88% → 99% |
+| Particle demo, error | 4.2 m → ~0.15 m within 5 steps |
 
-`[CHỈ VÀO CỘT TRÁI]`
+- [ ] **Fallback:** if the kernel crashes or the laptop freezes, do *not* debug on stage. Say "the result matches the slide" and move on. Frames 14, 15, 16 and 20 all show the results already.
 
-> Mô hình gồm hai trạng thái, Mưa và Nắng, ban đầu mỗi bên 50%. Thời tiết giữ nguyên sang ngày hôm sau với xác suất 0.7. Trời mưa thì 90% đồng nghiệp mang ô; trời nắng thì chỉ 20%.
->
-> Năm ngày quan sát: có ô, có ô, **không ô**, có ô, có ô.
-
-`[CHỈ VÀO BIỂU ĐỒ]`
-
-> Biểu đồ có hai loại điểm. **Vòng vàng** là sau Predict, **chấm xanh** là sau Update.
->
-> Ngày 1 thấy ô: P(Mưa) từ 50% lên 82%. Sang ngày 2, bước Predict kéo xuống còn 63%. Vì sao? Vì qua đêm thời tiết có thể đổi, nên em bớt chắc chắn. Rồi lại thấy ô, tăng lên 88%.
-
-`[DỪNG LẠI — HỎI LỚP]` *(bỏ nếu thiếu giờ)*
-
-> Ngày 3 không thấy ô. Các bạn đoán P(Mưa) sẽ thay đổi thế nào?
-
-> Nó rơi mạnh từ 65% xuống còn **19%**. Một quan sát "không ô" là bằng chứng khá mạnh cho trời nắng. Hai ngày có ô sau đó kéo lại lên 87%.
->
-> Để ý quy luật: đường vàng (Predict) luôn kéo về phía 50%, còn đường xanh (Update) nhảy theo quan sát.
-
-**Chuyển ý:** "Cả biểu đồ này chỉ cần vài dòng Python. Em mở notebook."
+> ⚠️ **Watch out — two different transition matrices.** Frames 5–6 use a *Markov chain* with A = [[0.9, 0.1], [0.3, 0.7]] in the order (Sun, Rain). From frame 10 onward, the *HMM* uses A = [[0.7, 0.3], [0.3, 0.7]] in the order (Rain, Sun). Presenter 1 should say this explicitly on frame 10 so nobody is confused later.
 
 ---
 
-### Slide 3 — Code Filtering và tính tay ngày 2 ⏱ 2.5'
+## 2. Presenter 1 — Modeling the Hidden World
 
-**Mục tiêu:** mỗi dòng code ứng với một bước trong sơ đồ; tính tay ra đúng số máy in.
+### Frame 1 — Cover ⏱ 0.5'
 
-**Lời nói:**
-
-`[CHỈ VÀO CODE TRÊN SLIDE]`
-
-> Ma trận A, B nhập đúng như slide trước. Trong vòng lặp có đúng ba dòng: `b @ A` là Predict, nhân với cột B là Update, chia tổng là Normalize. Ngày đầu tiên không có Predict, vì chưa qua đêm nào.
-
-`[CHỈ VÀO CỘT PHẢI — TÍNH TAY]`
-
-> Em tính tay một lần cho chắc.
+> Good morning, everyone. We are [names], and today we will talk about **Hidden Markov Models**: how an AI agent can reason about something it cannot see, using only noisy observations over time.
 >
-> **Ngày 1**, thấy ô: nhân 0.5 với 0.9 được 0.45; nhân 0.5 với 0.2 được 0.10. Chuẩn hóa: 0.45 chia 0.55 bằng 0.818.
->
-> **Ngày 2, Predict**: 0.818 nhân 0.7, cộng 0.182 nhân 0.3, bằng 0.627. Nghĩa là: hôm qua mưa và hôm nay vẫn mưa, cộng với hôm qua nắng mà hôm nay chuyển sang mưa.
->
-> **Ngày 2, Update**: lại thấy ô, nhân với 0.9 và 0.2, chuẩn hóa ra **0.883**.
-
-`[ALT+TAB → NOTEBOOK, CHẠY CELL PHẦN 1]`
-
-> Máy in ra 0.8182 rồi 0.8834, khớp với phần tính tay, và cũng khớp với biểu đồ ở slide trước.
-
-`[TÙY CHỌN, nếu dư giờ]` Đổi `observations = [1, 1, 1, 1]` rồi chạy lại:
-
-> Bốn ngày liền không thấy ô thì P(Mưa) giảm dần về gần 0.
-
-`[ALT+TAB → SLIDE]`
-
-**Chuyển ý:** "Filtering trả lời 'hôm nay trời thế nào'. Còn một câu hỏi khác: cả chuỗi quan sát này có khả năng xảy ra đến mức nào?"
+> The talk has two parts. I will build the model. Then [Presenter 2] will show how to run inference on it, with live code and real-world examples.
 
 ---
 
-### Slide 4 — Forward Algorithm ⏱ 3'
+### Frame 2 — Motivation: Hidden World & Observed Data ⏱ 1.5'
 
-**Mục tiêu:** Forward chính là Filtering bỏ bước chuẩn hóa; giảm từ N^T xuống TN².
+**Goal:** the audience gets the setting: hidden state, noisy evidence, and the need to combine evidence over time.
 
-**Lời nói:**
+> Imagine you work in a room with no windows. You have no idea whether it is raining outside. The only clue you get is this: every morning, your colleagues walk in, and you see whether they carry an umbrella.
 
-> Câu hỏi mới: xác suất của **toàn bộ chuỗi quan sát**, P(e₁:T). Tính cái này để làm gì? Để **so sánh mô hình**. Ví dụ có hai mô hình thời tiết, mô hình nào giải thích dữ liệu tốt hơn thì cho P(e₁:T) lớn hơn. Lát nữa ở phần ứng dụng, mình sẽ thấy nhận dạng giọng nói dùng đúng ý này.
+`[ACTION]` Ask the audience:
 
-`[CHỈ VÀO CÔNG THỨC VÉT CẠN]`
+> If a colleague walks in with an umbrella, is it definitely raining?
 
-> Cách ngây thơ là liệt kê *mọi* chuỗi thời tiết có thể xảy ra, tính xác suất từng chuỗi rồi cộng lại. Với N trạng thái và T ngày thì có N mũ T chuỗi. Với N = 10, T = 15 là 10¹⁵ chuỗi, không thể chạy nổi.
+`[CLICK]`
 
-`[CHỈ VÀO HÌNH BÊN TRÁI]`
+> Not definitely. On rainy days, most people bring one, about 90%.
 
-> Hình bên trái vẽ theo thang log. Đường đỏ vét cạn tăng theo hàm mũ, đường xanh Forward gần như nằm ngang.
+`[CLICK]`
 
-`[CHỈ VÀO CÔNG THỨC FORWARD]`
+> But on sunny days, some people still carry one, maybe 20%. Perhaps they checked a bad forecast.
 
-> Forward dùng quy hoạch động: lưu α_t, xác suất "đang ở trạng thái x **và** đã thấy e₁ tới e_t". Mỗi bước nhân A rồi nhân B, *giống hệt Filtering, chỉ khác là không chuẩn hóa*. Đến cuối, cộng α lại là ra P(e₁:T). Mỗi bước có N trạng thái, mỗi trạng thái nhìn N trạng thái trước, nên chi phí là O(TN²).
+`[CLICK]`
 
-`[ALT+TAB → NOTEBOOK, CHẠY CELL PHẦN 2]`
+> So a single day is **not enough**. We have to combine observations across days.
 
-> Hai cách cho cùng một kết quả: **0.0343**. Thêm nữa, lấy α chia cho tổng thì ra đúng 0.867, chính là kết quả Filtering ngày 5.
+`[POINT TO THE DIAGRAM]`
 
-`[CHẠY CELL BENCHMARK]` *(bỏ nếu thiếu giờ)*
+> This is the structure we care about. The weather is the **hidden state**, X_t. The umbrella is what we **observe**, E_t. The hidden state generates the observation; we call that arrow the *emission*.
+>
+> The same pattern shows up all over AI: speech recognition, robot navigation, patient monitoring. We will come back to these at the end.
 
-> Với T = 16, vét cạn mất khoảng 387 mili giây, Forward chỉ khoảng 0.04 mili giây. Mỗi lần T tăng 4 thì vét cạn chậm thêm khoảng 20 lần.
-
-> Một lưu ý thực tế: chuỗi càng dài thì α càng nhỏ và có thể tràn số dưới (underflow). Vì vậy người ta chuẩn hóa từng bước hoặc tính bằng log.
-
-`[ALT+TAB → SLIDE]`
-
-**Chuyển ý:** "Đến giờ mới có 2 trạng thái. Giờ mình thử một bài có nhiều trạng thái hơn: robot đi trên bản đồ."
+**Transition:** "To reason about this, we only need three probability rules."
 
 ---
 
-### Slide 5 — Ví dụ: robot trên lưới 4×5 ⏱ 1'
+### Frame 3 — Three Core Probability Rules ⏱ 1'
 
-**Mục tiêu:** cùng vòng lặp Filtering, nhưng trạng thái là vị trí; hiểu mô hình cảm biến.
+**Goal:** a quick refresher. Do not teach probability; show *why* these three rules lead to the HMM.
 
-**Lời nói:**
-
-`[CHỈ VÀO BẢN ĐỒ]`
-
-> Một căn phòng 4×5 ô, ô xám là vật cản, còn 16 ô trống. Robot **không biết mình đang ở đâu**, nên lúc đầu mỗi ô có xác suất 1/16. Mũi tên đỏ là đường đi thật, chỉ mình biết, robot thì không.
+> Just a one-minute refresher.
 >
-> **Di chuyển:** ra lệnh đi một hướng thì 80% đi được, 20% bị trượt và đứng yên. Hướng đó là tường thì robot đứng yên.
+> **Product rule:** a joint probability factors into a conditional times a marginal.
 >
-> **Cảm biến:** robot báo 4 bit, mỗi hướng Bắc, Đông, Nam, Tây có tường hay không. Mỗi bit sai với xác suất 0.1. Nếu ở ô x mà bản đồ khác với cảm biến d bit, thì xác suất là 0.9 mũ (4 − d) nhân 0.1 mũ d. Khớp hết được 0.656, sai một bit còn 0.073, sai hai bit còn 0.008.
+> **Chain rule:** apply the product rule repeatedly, and any long sequence becomes a product of terms, each conditioned on *the entire history*.
+>
+> **Conditional independence:** once we know Z, Y tells us nothing extra about X.
 
-`[CHỈ VÀO HỘP TÍNH TAY]`
+`[POINT TO THE 3-BOX DIAGRAM]`
 
-> Ở t = 1, cảm biến báo có tường phía Bắc và phía Nam. Trên bản đồ có đúng 4 ô như vậy, nên sau chuẩn hóa mỗi ô được 24%. Robot biết mình đang ở một trong 4 chỗ, nhưng chưa biết chỗ nào.
+> Here is the storyline. The chain rule is exact but keeps the full history, which is far too expensive. Conditional independence lets us *prune* most of that history. What remains is the Markov model and the HMM: compact and tractable.
 
-**Chuyển ý:** "Giờ cho robot đi hai bước, xem từng bảng."
+**Transition:** "Let's start with the simplest case: states that evolve over time, with no observations yet."
 
 ---
 
-### Slide 6 — Robot trên lưới: Predict và Update từng bước ⏱ 2'
+### Frame 4 — Markov Model: States Evolving Over Time ⏱ 1'
 
-**Mục tiêu:** thấy Predict "dịch" xác suất và Update "lọc" xác suất trên bảng thật.
-
-**Lời nói:**
-
-> Hàng trên là sau Predict, hàng dưới là sau Update. Khung đỏ là vị trí thật.
-
-`[CỘT 1]`
-
-> t = 1: bắt đầu đều 6.25%. Sau khi đọc cảm biến còn 4 ô, mỗi ô 24%.
-
-`[CỘT 2]`
-
-> t = 2: ra lệnh đi sang **Đông**. Bước Predict *dịch cả bốn đám xác suất sang phải một ô*, các bạn thấy các ô 20% nằm ngay bên phải các ô 24% cũ.
+> A Markov model is a chain of states over time. Its key assumption is the **first-order Markov property**: the next state depends only on the current state, not on the whole past.
 >
-> Cảm biến lần này báo có tường Đông và Nam. Trong các ô đang có xác suất, chỉ ô (3,2) khớp hoàn toàn, nên lên **88%**.
+> Intuitively: to predict tomorrow's weather, knowing today is enough. You don't need the last 30 days.
+>
+> Two more points. **Stationarity**: the transition probabilities do not change over time. And if you have seen MDPs, a Markov model is simply an MDP **with no actions**: the world evolves on its own.
 
-`[TÙY CHỌN — TÍNH TAY]`
+`[EMPHASIZE]`
 
-> Ví dụ ô (3,2) sau Predict: 24% từ ô bên trái đi sang thành công 80%, được 0.192; cộng phần nhỏ của chính ô đó đứng yên vì đụng tường, ra khoảng 0.195, đúng như bảng.
+> Be careful with one thing. The past and the future are *not* independent. They are independent **given the present**.
 
-`[CỘT 3]`
-
-> t = 3: đi lên **Bắc**, cảm biến chỉ thấy tường phía Tây. Ô (2,2) đạt **99%**. Sau ba lần quan sát, robot đã tự định vị được.
-
-**Chuyển ý (quan trọng):**
-
-> Với 16 ô, mình tính chính xác được từng ô. Nhưng nếu bản đồ là 100×100 thì sao?
+**Transition:** "Let's put numbers on it."
 
 ---
 
-### Slide 7 — Particle Filtering ⏱ 2'
+### Frame 5 — Transition Model & Probability Flow Over Days ⏱ 1.5'
 
-**Mục tiêu:** hiểu lý do phải xấp xỉ, và ba bước Particle Filter chính là ba bước Filtering.
+**Goal:** show how a distribution moves through the transition matrix. This is the "Predict" step Presenter 2 will reuse.
 
-**Lời nói:**
-
-> Lưới 100×100 có 10⁴ trạng thái, nên ma trận A có 10⁸ phần tử. Mỗi bước Predict là 10⁸ phép nhân. Còn nếu tọa độ là số thực liên tục thì không liệt kê được luôn.
+> Two states, Sun and Rain. If today is sunny, tomorrow stays sunny with probability 0.9. If today is rainy, tomorrow stays rainy with 0.7, and turns sunny with 0.3. Written as a matrix, that is A. Each row sums to 1.
 >
-> Ý tưởng của Particle Filter: **không lưu bảng xác suất nữa, mà lưu M "hạt"**. Mỗi hạt là một giả thuyết "robot đang ở đây". Chỗ nào nhiều hạt thì xác suất cao.
->
-> Cho dễ hình dung: có 200 người cùng đoán vị trí robot. Robot di chuyển thì mọi người cùng dịch theo. Đọc cảm biến xong, ai đoán khớp thì được nhân bản, ai đoán sai thì bị loại.
+> Suppose Day 1 is known to be sunny: 100% Sun.
 
-`[CHỈ VÀO BẢNG — NHẤN MẠNH CỘT "TƯƠNG ỨNG"]`
+`[CLICK]` (the Sun arrows light up, Day 2 bar appears)
 
-> Ba bước Particle Filter khớp đúng với ba bước ở slide đầu tiên:
->
-> - **Propagate**: dịch mỗi hạt theo lệnh di chuyển, cộng nhiễu. Đây là Predict.
-> - **Weight**: mỗi hạt nhận trọng số bằng xác suất cảm biến nếu robot ở đó. Đây là Update.
-> - **Resample**: bốc lại M hạt theo trọng số. Đây là Normalize.
->
-> Chi phí là O(M) mỗi bước, không phụ thuộc bản đồ to hay nhỏ. Demo dùng M = 200.
+> Day 2: we multiply by A. 100% times 0.9 gives **90% Sun**, 10% Rain.
 
-**Chuyển ý:** "Giờ xem 200 hạt tự tìm ra robot."
+`[CLICK]` (the Rain arrows light up, Day 3 bar appears)
+
+> Day 3: Sun can come from Sun, 0.9 times 0.9, or from Rain, 0.3 times 0.1. That gives **84% Sun**.
+>
+> This repeated multiplication by A is called the **mini-forward algorithm**. Keep it in mind: it becomes the "Predict" step in Part 2.
+
+**Transition:** "What happens if we keep going forever?"
 
 ---
 
-### Slide 8 — Demo: định vị robot trong phòng 10 m × 10 m ⏱ 3'
+### Frame 6 — Stationary Distribution & Google PageRank ⏱ 1.5'
 
-**Mục tiêu:** khoảnh khắc "wow" của phần 2: thấy đám hạt hội tụ.
+> If we keep multiplying, starting from 100% Sun, the probability of Sun keeps going down and levels off at **0.75**.
 
-**Lời nói:**
+`[CLICK]` (the blue curve appears)
 
-`[CHỈ VÀO 3 HỘP DƯỚI]`
-
-> Phòng 10 m × 10 m, 4 mốc định vị ở 4 góc. Robot đo khoảng cách tới 4 mốc, nhiễu khoảng 0.8 m. Lúc đầu robot không biết mình ở đâu, nên 200 hạt được rải đều khắp phòng.
-
-`[ALT+TAB → NOTEBOOK PHẦN 3, BẤM PLAY ANIMATION]`
-
-> *(Im lặng 3–4 giây để lớp xem.)*
+> Now start from the opposite end, 100% Rain. It goes *up* and converges to exactly the same **0.75**.
 >
-> Ngôi sao đỏ là robot thật, tam giác xanh là ước lượng, chấm xanh lá là các hạt. Sau hai bước, các hạt ở xa bị loại gần hết, đám hạt co lại quanh robot. Sau khoảng 5 bước, sai số từ 4.2 m xuống còn **khoảng 0.15 m**, và đám hạt bám theo khi robot di chuyển.
+> This limit is the **stationary distribution**: the distribution that no longer changes when you apply A, s = sA. Here it is 75% Sun, 25% Rain, no matter where you start.
 
-`[TÙY CHỌN — bỏ nếu thiếu giờ]` Đổi `N_PARTICLES = 20`, chạy lại cell mô phỏng và cell animation:
+`[POINT TO PAGERANK]`
 
-> Chỉ còn 20 hạt thì ước lượng dao động hơn, có lúc lệch khỏi robot. Đây là sai số lấy mẫu: hạt càng ít thì xấp xỉ càng thô.
+> A famous application is Google's PageRank. Imagine a random surfer who keeps clicking links, and occasionally jumps to a random page. Initially all four pages are equal at 25%.
 
-`[ALT+TAB → SLIDE]` (nếu notebook lỗi: chỉ vào 4 khung hình trên slide và nói cùng nội dung)
+`[CLICK]`
 
-**Chuyển ý:** "Robot vừa rồi chỉ có vị trí và một loại cảm biến. Robot thật thì phức tạp hơn."
+> In the long run, page B ends up with the largest share, because A, C and D all link to it. PageRank is the stationary distribution of this random walk.
+
+**Transition:** "So far we could see the states. But in our windowless room we can't."
 
 ---
 
-### Slide 9 — Mở rộng: Dynamic Bayesian Network ⏱ 1.5'
+### Frame 7 — Hidden Markov Model & Parameters λ = (π, A, B) ⏱ 1.5'
 
-**Mục tiêu:** HMM mở rộng tự nhiên sang nhiều biến, và code gần như không đổi.
+> A Markov chain is not enough when the agent **cannot directly observe** X_t and has to infer it from observations E_t. That is a **Hidden Markov Model**.
 
-**Lời nói:**
+`[POINT TO THE GRAPH]`
 
-`[CHỈ VÀO SƠ ĐỒ]`
-
-> HMM có một biến ẩn và một quan sát mỗi bước. Bài toán thật thường có nhiều hơn: robot có cả **vị trí và vận tốc**, có cả **cảm biến khoảng cách và la bàn**. Mô hình như vậy gọi là Dynamic Bayesian Network. Mũi tên từ Vel_t sang Pos_t+1 nghĩa là vận tốc bây giờ quyết định vị trí bước sau.
-
-`[CHỈ VÀO CỘT PHẢI]`
-
-> Với Particle Filter, đổi rất ít:
+> Horizontal arrows are **transitions**: hidden states evolve over time. Vertical arrows are **emissions**: each hidden state generates an observation.
 >
-> - mỗi hạt lưu thêm vận tốc, từ (x, y) thành (x, y, vx, vy);
-> - Propagate cộng thêm vận tốc vào vị trí;
-> - Weight nhân likelihood của hai cảm biến, vì biết trạng thái rồi thì hai cảm biến độc lập với nhau.
+> An HMM is fully defined by three parameters:
 >
-> Vòng lặp Propagate, Weight, Resample giữ nguyên.
+> 1. **π**, the initial distribution: how likely each state is at time 1.
+> 2. **A**, the transition matrix: the probability of moving from state i to state j.
+> 3. **B**, the emission matrix: the probability of seeing observation e in state j.
 
-`[TÙY CHỌN]` Mở nhanh cell phần 4, chỉ vào dòng `weights_dbn = w_dist * w_heading`.
+`[EMPHASIZE]`
 
-**Chuyển ý:** "Vậy ngoài robot, HMM được dùng ở đâu trong thực tế?"
+> Don't reverse the arrow. The weather *causes* the umbrella, not the other way around. When we infer the weather from the umbrella, we go backward using Bayes' rule.
+
+**Transition:** "Here is a visual example of an HMM in action."
 
 ---
 
-### Slide 10 — Ứng dụng thực tế: tổng quan ⏱ 1'
+### Frame 8 — Ghostbusters (Sonar Tracking) ⏱ 1.5'
 
-**Mục tiêu:** cùng một khung, chỉ đổi X và E.
+**Goal:** see *uncertainty grow* (time passes) and *uncertainty shrink* (observation) on a grid.
 
-**Lời nói:**
-
-> Bài toán nào có ba đặc điểm: có thứ *không nhìn thấy*, nó *thay đổi theo thời gian*, và nó *để lại dấu vết nhiễu*, thì đều mô hình được bằng HMM.
-
-`[ĐỌC THEO CỘT "TRẠNG THÁI ẨN" → "QUAN SÁT"]`
-
-> - Nhận dạng giọng nói: ẩn là âm vị người ta đang phát, quan sát là sóng âm.
-> - Bản đồ, gọi xe: ẩn là con đường xe đang đi, quan sát là GPS bị lệch.
-> - Robot: ẩn là vị trí, quan sát là cảm biến.
-> - Ngôn ngữ: ẩn là từ loại, quan sát là các từ.
-> - Sinh học: ẩn là vùng gen, quan sát là chuỗi A, C, G, T.
+> We are hunting a ghost on a 4-by-5 grid. The ghost's cell is the hidden state. We have a sonar that returns a color depending on how far the ghost is.
 >
-> Chỉ cần định nghĩa được X, E và hai bảng xác suất, các thuật toán vừa rồi dùng lại nguyên vẹn. Em đi sâu vào hai ví dụ.
+> Step 1: suppose we know exactly where the ghost is: the red cell, probability 1.00.
+
+`[CLICK]`
+
+> Step 2: time passes, and the ghost moves. It usually moves clockwise, here one cell to the right, with 76%, but sometimes drifts or stays. So the belief **spreads out**: the red cell drops to 0.76, and the purple neighbors get 0.06 each. *Uncertainty grows.*
+
+`[CLICK]`
+
+> Step 3: the sonar reads **orange**, meaning "close". Looking at the table, orange is most likely at distance 2. Cells consistent with that reading gain weight, the others lose it. The belief **sharpens** to 0.89. *Uncertainty drops.*
+>
+> Keep these two movements in mind, spreading then sharpening. They are exactly the two steps of the filtering algorithm in Part 2.
+
+**Transition:** "Underneath this all, an HMM relies on two independence assumptions."
 
 ---
 
-### Slide 11 — Ví dụ thực tế 1: nhận dạng giọng nói ⏱ 1.5' (bản 16 phút: 0.5')
+### Frame 9 — Two Conditional Independence Assumptions ⏱ 1'
 
-**Mục tiêu:** giải thích công dụng của Forward (P(e₁:T)).
-
-**Lời nói:**
-
-> Bài toán đơn giản: người dùng nói một chữ số, máy phải đoán đó là "một", "hai" hay "ba".
-
-`[CHỈ VÀO HÀNG TRÊN]`
-
-> Âm thanh được cắt thành từng khung khoảng 10 mili giây. Mỗi khung là một quan sát e_t.
-
-`[CHỈ VÀO HÀNG GIỮA]`
-
-> Mỗi từ có một HMM riêng. Ví dụ từ "ba" gồm âm /b/ rồi âm /a/, mỗi âm chia 3 trạng thái: đầu, giữa, cuối. Mũi tên vòng nghĩa là một âm có thể kéo dài nhiều khung, vì có người nói nhanh, có người nói chậm.
-
-`[CHỈ VÀO 3 HỘP BÊN PHẢI]`
-
-> Với đoạn âm thanh nhận được, máy chạy **Forward** trên từng mô hình để tính P(âm thanh | từ), rồi chọn từ cho xác suất lớn nhất. Đây chính là lý do ở slide Forward mình cần tính P(e₁:T).
+> First, the **hidden Markov assumption**: the next hidden state depends only on the current one.
 >
-> Kiểu hệ thống này là chủ lực của nhận dạng giọng nói từ thập niên 80 đến khoảng 2010. Ngày nay chủ yếu dùng mạng nơ-ron, nhưng ý tưởng căn chỉnh âm thanh theo thời gian vẫn còn.
+> Second, **conditionally independent emissions**: the observation at time t depends only on the state at time t, nothing else.
 
-**Bản 16 phút — chỉ nói:**
+`[POINT TO THE DASHED PATH]`
 
-> Nhận dạng giọng nói: mỗi từ một HMM, chạy Forward tính P(âm thanh | từ) rồi chọn từ lớn nhất. Đó là công dụng của Forward.
+> A common mistake is to think that observations are independent of each other. They are not. Seeing an umbrella yesterday makes rain yesterday likely, which makes rain today likely, which makes an umbrella today likely. The observations are linked *through* the hidden chain. Only once we know X₂ does E₂ become independent of E₁.
+
+**Transition:** "Let's write down the complete weather model we'll use for the rest of the talk."
 
 ---
 
-### Slide 12 — Ví dụ thực tế 2: GPS trên ứng dụng bản đồ ⏱ 1.5' + kết 0.5'
+### Frame 10 — Weather HMM: Complete Model ⏱ 1'
 
-**Mục tiêu:** ví dụ gần gũi nhất; thấy rằng *chuỗi* quan sát giải quyết được cái mà *từng điểm* không giải quyết được.
-
-**Lời nói:**
-
-> Ví dụ cuối, ai dùng Google Maps hay ứng dụng gọi xe cũng gặp. GPS trong phố thường lệch vài mét. Ở chỗ có đường chính và đường gom chạy song song, máy phải đoán xe đang ở đường nào.
-
-`[CHỈ VÀO HÌNH]`
-
-> Chấm vàng là GPS đo được, nét đứt là đường đi thật. Các điểm 1 đến 4 nằm lơ lửng giữa hai đường. **Nhìn từng điểm riêng lẻ thì không thể biết.**
-
-`[CHỈ VÀO 3 HỘP BÊN PHẢI]`
-
-> Mô hình như sau. Trạng thái ẩn là đoạn đường xe đang đi, quan sát là tọa độ GPS.
+> States in the order Rain, Sun. Observations: Umbrella, No umbrella.
 >
-> - Emission: điểm GPS càng gần đoạn đường nào thì càng có khả năng xe ở đó.
-> - Transition: xe chỉ đổi đường ở chỗ có lối nối, không thể "nhảy" sang đường bên cạnh.
->
-> Điểm 5 và 6 cho thấy xe đã rẽ lên ở ngã tư. Mà muốn rẽ ở đó thì trước đó xe phải ở đường gom. Vì vậy cả chuỗi 1 đến 4 được xác định là đường gom. Lúc chạy thời gian thực thì dùng Filtering; xử lý lại cả chuyến đi thì dùng Viterbi để ra tuyến đường khả dĩ nhất.
+> - **π** is 50/50.
+> - **A**: the weather persists with probability 0.7.
+> - **B**: on rainy days, 90% umbrella; on sunny days, 20%.
 
-**Kết (nói khi vẫn ở slide 12, vì hiện không có slide tổng kết):**
+`[EMPHASIZE]`
 
-> Tóm lại ba ý trong phần của em:
+> Note that this A is *different* from the Markov chain example a few slides ago. That one was 0.9 / 0.7. From here on, we use this symmetric 0.7 matrix, in the order Rain then Sun.
 >
-> 1. **Filtering**: lặp Predict, Update để cập nhật niềm tin theo thời gian, O(N²) mỗi bước.
-> 2. **Forward**: cùng vòng lặp nhưng không chuẩn hóa, cho ra xác suất của cả chuỗi quan sát trong O(TN²) thay vì N^T.
-> 3. **Particle Filter**: khi trạng thái quá nhiều hoặc liên tục, xấp xỉ bằng M hạt với chi phí O(M).
->
-> Phần trình bày của nhóm em đến đây là hết. Em cảm ơn thầy cô và các bạn đã lắng nghe. Mời mọi người đặt câu hỏi.
+> And our running question: we observed **umbrella on Day 1 and umbrella on Day 2**.
+
+**Transition:** "How do we turn this graph into a probability?"
 
 ---
 
-## 3. Chuẩn bị Q&A
+### Frame 11 — From Graph to Joint Probability ⏱ 1'
 
-**Filtering, Smoothing và Viterbi khác nhau thế nào?**
-Filtering tính P(X_t | e₁:t): trạng thái *hiện tại* từ dữ liệu tới giờ. Smoothing tính P(X_k | e₁:t) với k < t: dùng cả dữ liệu *sau* đó để sửa lại quá khứ (thuật toán forward–backward). Viterbi tìm *chuỗi* trạng thái khả dĩ nhất: giống Forward nhưng thay phép cộng bằng phép lấy max.
+> Thanks to the two assumptions, the joint probability of a whole sequence factors into three parts: the initial term, a product of transitions, and a product of emissions. One factor per arrow in the graph.
 
-**Vì sao bước Predict làm niềm tin về gần 50%?**
-Ma trận A trộn hai trạng thái lại với nhau. Với A đối xứng (0.7/0.3), nếu không có quan sát thì niềm tin hội tụ về phân phối dừng (0.5, 0.5).
+`[CLICK]`
 
-**A và B lấy ở đâu ra?**
-Nếu có dữ liệu đã gán nhãn trạng thái thì đếm tần suất. Nếu trạng thái hoàn toàn ẩn thì học bằng thuật toán Baum–Welch (một dạng EM).
+> Concrete example: two rainy days, umbrella both days. Start in rain: 0.5. Umbrella given rain: 0.9. Rain stays rain: 0.7. Umbrella again: 0.9. Multiply: **0.2835**. Each colored factor matches one arrow in the graph.
 
-**Vì sao P(e₁:₅) = 0.0343 nhỏ vậy?**
-Đó là xác suất của *một chuỗi cụ thể* trong 2⁵ = 32 chuỗi quan sát có thể. Chuỗi càng dài thì giá trị càng nhỏ, nên thực tế tính bằng log hoặc chuẩn hóa từng bước.
+**Transition:** "That is the probability of *one* specific path. But we don't know the path. So what can we ask?"
 
-**Particle Filter có ra kết quả chính xác không?**
-Không, đây là xấp xỉ ngẫu nhiên; khi M → ∞ thì hội tụ về kết quả chính xác. M nhỏ thì sai số lấy mẫu lớn (demo M = 20). Một vấn đề nữa là sau nhiều lần resample, các hạt có thể trùng nhau hết (sample impoverishment), nên phải giữ nhiễu ở bước Propagate.
+---
 
-**Nếu mọi hạt đều có trọng số gần 0 thì sao?**
-Nghĩa là không hạt nào khớp với cảm biến, ví dụ robot bị "bắt cóc" sang chỗ khác. Code trong notebook xử lý bằng cách đặt lại trọng số đều. Thực tế người ta thường rải thêm một ít hạt ngẫu nhiên mỗi bước.
+### Frame 12 — Map of Four Core Inference Tasks ⏱ 1'
 
-**Trong ví dụ lưới, sao ô (2,4) ở t = 2 vẫn còn 10%?**
-Ô đó nhận xác suất từ ô (2,3) đi sang Đông. Cảm biến báo tường E, S; ô (2,4) có tường E nhưng phía S không có tường, nên sai 1 bit. Vì vậy ô này bị giảm mạnh nhưng chưa về 0.
+> Once the model is defined, there are four standard questions.
+>
+> 1. **Filtering**: what is the current state, given everything observed so far?
+> 2. **Prediction**: what will the state be k steps in the future?
+> 3. **Smoothing**: using later evidence, refine our estimate of a past state.
+> 4. **Decoding**: what is the single most likely sequence of hidden states? That is the Viterbi algorithm.
+>
+> Filtering is the one we focus on, because it is what a real-time agent needs.
 
-**Giả định Markov có hạn chế gì?**
-Trạng thái tiếp theo chỉ phụ thuộc trạng thái hiện tại. Nếu thực tế phụ thuộc xa hơn, ví dụ vận tốc, thì đưa thêm biến vào trạng thái, như ví dụ DBN.
+**Handoff:**
 
-**Viterbi** chỉ được nhắc tới ở các slide ứng dụng, chưa có trong phần trình bày. Nếu bị hỏi sâu, chuyển sang slide Backup (nếu nhóm có), hoặc trả lời: "Viterbi giống Forward nhưng lấy max thay vì cộng, và lưu lại trạng thái tốt nhất ở mỗi bước để truy ngược ra chuỗi."
+> So, back to our question: after two days of umbrellas, what is the probability that it's raining today? [Presenter 2] will show you how to compute it.
+
+---
+
+## 3. Presenter 2 — Inference & Coding
+
+### Frame 13 — Filtering: Is It Raining Today? ⏱ 1.5'
+
+**Goal:** the audience remembers the **Predict → Update → Normalize** loop. Everything after this slide builds on it.
+
+> Thank you, [Presenter 1]. We now have π, A and B. My part answers the next question: **given the model, how do we infer the hidden state?**
+>
+> The quantity we want is called the **belief**, b_t: the probability of each state today, given every observation up to today.
+
+`[POINT TO THE LOOP ON THE RIGHT]`
+
+> Each day, we do three steps.
+>
+> **One, Predict.** A new day begins and the weather may change, so we push the belief through A. This is the mini-forward step from Part 1. We haven't seen anything new yet, so the belief always becomes *less certain*. In Ghostbusters, this was the spreading.
+>
+> **Two, Update.** We see the umbrella or not. We multiply by the emission probabilities B: states that explain the observation better get more weight. That was the sharpening.
+>
+> **Three, Normalize.** Divide by the sum so the probabilities add up to 1.
+>
+> The key point: b_t already summarizes the whole past. We never need to look back, and each step costs only O(N²).
+
+**Transition:** "Let's run this on five actual days."
+
+---
+
+### Frame 14 — Weather HMM Example: 5 Days of Observations ⏱ 2'
+
+**Goal:** see the belief react to evidence, especially on Day 3.
+
+`[POINT TO THE LEFT COLUMN]`
+
+> Same model as before: 50/50 start, weather persists with 0.7, umbrella with 0.9 when rainy and 0.2 when sunny. Five days of observations: umbrella, umbrella, **no umbrella**, umbrella, umbrella.
+
+`[POINT TO THE CHART]`
+
+> Yellow rings are after Predict, blue dots are after Update.
+>
+> Day 1, umbrella: P(Rain) goes from 50% to 82%. Day 2, Predict pulls it down to 63%. Why? Overnight the weather might have changed, so we're less sure. Then another umbrella: up to **88%**. That answers Presenter 1's question.
+
+`[ASK THE AUDIENCE]` *(skip if short on time)*
+
+> Day 3, no umbrella. What do you think happens?
+
+> It crashes from 65% to **19%**. "No umbrella" is strong evidence for sun. Two umbrella days then bring it back up to 87%.
+>
+> Notice the pattern: yellow, the Predict step, always drifts toward 50%. Blue, the Update step, jumps with the evidence.
+
+**Transition:** "This whole chart takes only a few lines of Python."
+
+---
+
+### Frame 15 — Filtering Code & Hand Calculation for Day 2 ⏱ 2.5'
+
+**Goal:** every line of code maps to one step; a hand calculation gives the same number as the machine.
+
+`[POINT TO THE CODE]`
+
+> A and B are exactly as on the previous slide. Inside the loop there are three lines: `b @ A` is Predict, multiplying by a column of B is Update, dividing by the sum is Normalize. On the first day there's no Predict, because no night has passed yet.
+
+`[POINT TO THE RIGHT COLUMN]`
+
+> Let's verify by hand.
+>
+> **Day 1**, umbrella: 0.5 times 0.9 is 0.45, 0.5 times 0.2 is 0.10. Normalize: 0.45 over 0.55 is 0.818.
+>
+> **Day 2, Predict**: 0.818 times 0.7, plus 0.182 times 0.3, is 0.627. In words: it rained and kept raining, plus it was sunny and turned to rain.
+>
+> **Day 2, Update**: umbrella again, multiply by 0.9 and 0.2, normalize, and we get **0.883**.
+
+`[ALT+TAB → NOTEBOOK, RUN PART 1]`
+
+> The notebook prints 0.8182, then 0.8834. That matches the hand calculation and the chart.
+
+`[OPTIONAL]` Change to `observations = [1, 1, 1, 1]` and re-run:
+
+> Four days without an umbrella, and P(Rain) slides toward zero.
+
+`[ALT+TAB → SLIDES]`
+
+**Transition:** "Filtering answers 'what is the weather today'. A different question: how likely is this whole observation sequence?"
+
+---
+
+### Frame 16 — Forward Algorithm ⏱ 3'
+
+**Goal:** Forward is Filtering without normalization; complexity drops from N^T to TN².
+
+> New question: the probability of the **entire observation sequence**, P(e₁:T). Why would we want it? To **compare models**. If two models compete, the one that explains the data better gives a higher P(e₁:T). In a few minutes you'll see speech recognition use exactly this idea.
+
+`[POINT TO THE BRUTE-FORCE FORMULA]`
+
+> The naive approach: list *every* possible weather sequence, compute its joint probability like Presenter 1 did with 0.2835, and sum. With N states and T days, that's N to the power T sequences. For N = 10 and T = 15, that's 10¹⁵. Impossible.
+
+`[POINT TO THE CHART]`
+
+> On a log scale, the red brute-force line grows exponentially, while the blue Forward line is almost flat.
+
+`[POINT TO THE FORWARD FORMULA]`
+
+> Forward uses dynamic programming. We store α_t: the probability of being in state x **and** having seen everything up to t. Each step multiplies by A, then by B: *the same loop as Filtering, just without normalizing*. At the end, summing α gives P(e₁:T). Each step looks at N states times N predecessors, so the cost is O(TN²).
+
+`[ALT+TAB → NOTEBOOK, RUN PART 2]`
+
+> Both methods return exactly **0.0343**. And if we divide α by its sum, we get 0.867, which is the Day 5 filtering result.
+
+`[RUN THE BENCHMARK CELL]` *(skip if short on time)*
+
+> At T = 16, brute force takes about 387 milliseconds, Forward about 0.04. Every 4 extra days make brute force roughly 20 times slower.
+
+> One practical note: for long sequences α becomes tiny and underflows, so in practice we normalize at every step or work in log space.
+
+`[ALT+TAB → SLIDES]`
+
+**Transition:** "So far we only had 2 states. Let's try a problem with more: a robot on a map."
+
+---
+
+### Frame 17 — Example: Robot on a 4×5 Grid ⏱ 1'
+
+**Goal:** same filtering loop, but the state is a location; understand the sensor model.
+
+`[POINT TO THE MAP]`
+
+> A 4-by-5 room. Gray cells are obstacles, which leaves 16 free cells. The robot **doesn't know where it starts**, so every cell gets 1/16. The red arrows are the true path. We know it, the robot doesn't.
+>
+> **Motion**: when commanded to move, the robot succeeds 80% of the time and slips, staying put, 20%. Moving into a wall means staying put.
+>
+> **Sensor**: four bits, one per direction, saying "wall or no wall". Each bit is wrong with probability 0.1. If the map at cell x disagrees with the reading on d bits, the likelihood is 0.9 to the (4 − d) times 0.1 to the d. Perfect match: 0.656. One mismatch: 0.073. Two: 0.008.
+
+`[POINT TO THE HAND-CALCULATION BOX]`
+
+> At t = 1, the sensor reports walls to the North and South. Exactly four cells match that, so each gets 24% after normalizing. The robot knows it is in one of four places, but not which one.
+
+**Transition:** "Now let the robot take two steps."
+
+---
+
+### Frame 18 — Grid Robot: Step-by-Step Predict and Update ⏱ 2'
+
+**Goal:** see Predict *shift* belief and Update *filter* it on real boards.
+
+> Top row: after Predict. Bottom row: after Update. The red border is the true position.
+
+`[COLUMN 1]`
+
+> t = 1: uniform 6.25%, then four candidates at 24%.
+
+`[COLUMN 2]`
+
+> t = 2: command **East**. Predict *shifts all four blobs one cell to the right*: you can see the 20% cells right next to where the 24% cells were.
+>
+> The sensor now reads walls East and South. Among the candidates, only cell (3,2) matches perfectly, so it jumps to **88%**.
+
+`[OPTIONAL — HAND CALCULATION]`
+
+> For example, Predict at (3,2): 24% from the left neighbor times 80% success is 0.192, plus a tiny bit from the cell itself staying put against the wall: about 0.195, as on the board.
+
+`[COLUMN 3]`
+
+> t = 3: command **North**, and the sensor sees only a West wall. Cell (2,2) reaches **99%**. After three readings, the robot has localized itself.
+
+**Transition (important):**
+
+> With 16 cells, we can compute every cell exactly. But what if the map is 100 by 100?
+
+---
+
+### Frame 19 — Particle Filtering ⏱ 2'
+
+**Goal:** why we need approximation, and why the three particle steps are the three filtering steps.
+
+> A 100-by-100 grid has 10⁴ states, so A has 10⁸ entries: 100 million multiplications per Predict. And if positions are continuous real numbers, we can't even list the states.
+>
+> The idea of Particle Filtering: **stop storing a probability table, and store M particles instead**. Each particle is one hypothesis, "the robot is here". Where particles are dense, probability is high.
+>
+> An analogy: 200 people each guess where the robot is. When the robot moves, everyone moves their guess. After a sensor reading, good guesses get copied, bad guesses get dropped.
+
+`[POINT TO THE "EQUIVALENT" COLUMN]`
+
+> The three steps match the three steps from the first slide of my part:
+>
+> - **Propagate**: move each particle by the command plus noise. That's Predict.
+> - **Weight**: score each particle by how well it explains the sensor reading. That's Update.
+> - **Resample**: draw M new particles according to the weights. That's Normalize.
+>
+> Cost: O(M) per step, regardless of map size. Our demo uses M = 200.
+
+**Transition:** "Let's watch 200 particles find the robot."
+
+---
+
+### Frame 20 — Demo: Robot Localization in a 10 m × 10 m Room ⏱ 3'
+
+**Goal:** the highlight of Part 2: watch the particle cloud collapse onto the robot.
+
+`[POINT TO THE THREE BOXES]`
+
+> A 10-by-10-meter room with four landmarks in the corners. The robot measures its distance to each landmark, with about 0.8 m of noise. It starts with no idea where it is, so the 200 particles are spread uniformly.
+
+`[ALT+TAB → NOTEBOOK PART 3, PRESS PLAY]`
+
+> *(Stay silent for 3–4 seconds and let the audience watch.)*
+>
+> The red star is the true robot, the blue triangle is our estimate, the green dots are particles. After two steps, most far-away particles are gone and the cloud tightens around the robot. Within about 5 steps, the error drops from 4.2 m to **around 0.15 m**, and the cloud keeps tracking as the robot moves.
+
+`[OPTIONAL]` Set `N_PARTICLES = 20`, re-run the simulation cell and the animation cell:
+
+> With only 20 particles, the estimate jitters and can drift off the robot. That's sampling error: fewer particles, coarser approximation.
+
+`[ALT+TAB → SLIDES]` (if the notebook fails, point to the four snapshots on the slide and say the same thing)
+
+**Transition:** "Our robot had one position and one kind of sensor. Real robots are more complicated."
+
+---
+
+### Frame 21 — Extension: Dynamic Bayesian Network ⏱ 1.5'
+
+**Goal:** the HMM extends naturally to many variables, and the code barely changes.
+
+`[POINT TO THE DIAGRAM]`
+
+> An HMM has one hidden variable and one observation per step. Real systems have more: a robot has **position and velocity**, and **a range sensor and a compass**. That's a Dynamic Bayesian Network. The arrow from Vel_t to Pos_t+1 says the current velocity determines the next position.
+
+`[POINT TO THE RIGHT COLUMN]`
+
+> With particle filtering, very little changes:
+>
+> - each particle also stores velocity: (x, y) becomes (x, y, vx, vy);
+> - Propagate adds velocity to position;
+> - Weight multiplies the likelihoods of the two sensors, because given the state, they are independent.
+>
+> The Propagate–Weight–Resample loop stays identical.
+
+`[OPTIONAL]` Show the Part 4 cell, point to `weights_dbn = w_dist * w_heading`.
+
+**Transition:** "So where are HMMs used in the real world?"
+
+---
+
+### Frame 22 — Real-World Applications ⏱ 1'
+
+**Goal:** same framework, only X and E change.
+
+> Any problem with three ingredients: something you *can't see*, that *changes over time*, and that *leaves noisy traces*, fits the HMM framework.
+
+`[READ ACROSS "HIDDEN STATE" → "OBSERVATION"]`
+
+> - Speech recognition: hidden is the phoneme being spoken, observed is the audio.
+> - Maps and ride-hailing: hidden is the road the car is on, observed is noisy GPS.
+> - Robotics: hidden is the pose, observed is lidar, camera, IMU.
+> - NLP: hidden is the part-of-speech tag, observed is the word.
+> - Biology: hidden is the gene region, observed is the DNA sequence.
+>
+> Once X, E and the two probability tables are defined, the algorithms we've seen apply directly. Let me zoom into two of them.
+
+---
+
+### Frame 23 — Real-World Example 1: Spoken Digit Recognition ⏱ 1.5' (30-min version: 0.5')
+
+**Goal:** the payoff of the Forward algorithm.
+
+> Simple task: the user says a digit, and the system decides between "one", "two" and "three".
+
+`[POINT TO THE TOP ROW]`
+
+> The audio is cut into frames of about 10 milliseconds. Each frame is one observation e_t.
+
+`[POINT TO THE MIDDLE ROW]`
+
+> Each word has its own HMM. The word "two" is the sound /t/ followed by /u:/, and each sound is split into three states: beginning, middle, end. The self-loops let a sound last several frames, because some people speak fast and others slowly.
+
+`[POINT TO THE THREE BOXES]`
+
+> Given the audio, we run **Forward** on each word model to compute P(audio | word), and pick the word with the highest score. That's why the Forward slide computed P(e₁:T).
+>
+> Systems like this dominated speech recognition from the 1980s until around 2010. Today neural networks have taken over, but the idea of aligning audio over time remains.
+
+**30-min version — say only:**
+
+> In speech recognition, each word has its own HMM; we run Forward to get P(audio | word) and pick the best. That's what the Forward algorithm is for.
+
+---
+
+### Frame 24 — Real-World Example 2: GPS Map Matching ⏱ 1.5' + closing 0.5'
+
+**Goal:** the most relatable example: the *sequence* resolves what *single points* cannot.
+
+> Last example, one everyone has seen in Google Maps or a ride-hailing app. In a city, GPS drifts by several meters. Where a main road runs parallel to a frontage road, the app must decide which road the car is on.
+
+`[POINT TO THE FIGURE]`
+
+> Yellow dots are raw GPS fixes; the dashed line is the true path. Points 1 to 4 float between the two roads. **From any single point, you cannot tell.**
+
+`[POINT TO THE THREE BOXES]`
+
+> The model: the hidden state is the road segment, the observation is the GPS fix.
+>
+> - Emission: the closer a fix is to a road, the more likely the car is on it.
+> - Transition: cars only switch roads where there's a connection. They can't teleport to the parallel road.
+>
+> Points 5 and 6 show the car turning at the intersection. To turn there, it must have been on the frontage road. So working backward, points 1 to 4 can only be the frontage road. Live tracking uses Filtering; reprocessing the whole trip uses Viterbi for the most likely route.
+
+**Closing (say while still on frame 24 — there is no summary slide):**
+
+> To wrap up:
+>
+> 1. **An HMM** is defined by π, A and B, and rests on two independence assumptions.
+> 2. **Filtering** repeats Predict and Update to track the hidden state in real time, at O(N²) per step.
+> 3. **Forward** is the same loop without normalization; it gives the probability of a whole sequence in O(TN²) instead of N^T.
+> 4. **Particle Filtering** handles huge or continuous state spaces with M samples, at O(M) per step.
+>
+> That concludes our presentation. Thank you, and we're happy to take your questions.
+
+---
+
+## 4. Q&A preparation
+
+### Part 1 — Modeling
+
+**Why is the first-order Markov assumption reasonable? What if it isn't?**
+It's an approximation that makes the model tractable. If the future depends on more history, enlarge the state: for example, include velocity, or use the last two days as the state. The DBN slide shows this idea.
+
+**Does every Markov chain have a stationary distribution, and does it always converge to it?**
+A finite chain always has one. It is unique and reached from any start if the chain is irreducible (every state reachable) and aperiodic. The weather chain satisfies both, which is why both curves meet at 0.75. To compute it, solve s = sA with the entries of s summing to 1: 0.1·s_Sun = 0.3·s_Rain gives 0.75 / 0.25.
+
+**Why does PageRank need the random jump?**
+Without it, the surfer can get stuck in pages with no outgoing links, or in closed loops, and the stationary distribution may not be unique. The random jump makes the chain irreducible and aperiodic. The classic damping factor is 0.85, which means a jump probability of 0.15.
+
+**What's the difference between the joint probability (0.2835) and filtering?**
+The joint is the probability of *one specific path* together with the observations. Filtering sums over all paths and conditions on the evidence, giving the probability of the current state.
+
+**Where do π, A and B come from in practice?**
+From data. If the hidden states are labeled, count frequencies. If they're truly hidden, learn them with the Baum–Welch algorithm, an EM method.
+
+### Part 2 — Inference
+
+**Filtering vs. smoothing vs. Viterbi?**
+Filtering: P(X_t | e₁:t), the current state. Smoothing: P(X_k | e₁:t) with k < t, which revises a past state using later evidence (the forward–backward algorithm). Viterbi: the most likely *sequence*, which is Forward with max instead of sum, plus back-pointers to recover the path.
+
+**Why does Predict pull the belief toward 50%?**
+A mixes the two states. With a symmetric A (0.7 / 0.3), the stationary distribution is (0.5, 0.5), and with no evidence the belief drifts there.
+
+**Why is P(e₁:₅) = 0.0343 so small?**
+It's the probability of one particular sequence among 2⁵ = 32 possible observation sequences. It shrinks as sequences get longer, which is why we use logs or per-step normalization.
+
+**Is particle filtering exact?**
+No, it's a random approximation that converges to the exact answer as M → ∞. With small M, sampling error is large (the M = 20 demo). After repeated resampling, particles can collapse onto a few copies (sample impoverishment), which is why we keep noise in Propagate.
+
+**What if every particle gets near-zero weight?**
+None of them is consistent with the sensor, for example if the robot was "kidnapped" to another spot. The notebook resets the weights to uniform in that case. Real systems usually inject a few random particles each step.
+
+**In the grid example, why does cell (2,4) still have 10% at t = 2?**
+It receives probability from (2,3) moving East. The sensor reads walls E and S. Cell (2,4) has an East wall but no South wall, so it mismatches on one bit: heavily penalized, but not zero.
+
+**How does the Ghostbusters example relate to Filtering?**
+It's the same algorithm. The "elapse" step (belief spreads) is Predict, the "observe" step (belief sharpens) is Update. The grid robot in Part 2 is the same idea with a different sensor.
