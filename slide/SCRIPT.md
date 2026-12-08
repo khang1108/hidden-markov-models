@@ -29,7 +29,7 @@ Target: **30 minutes** before Q&A (Presenter 1: 14', Presenter 2: 16').
 | 9 | Two Conditional Independence Assumptions | 1' | 1' |
 | 10 | Weather HMM: Complete Model | 1' | 1' |
 | 11 | From Graph to Joint Probability | 1' | 1' |
-| 12 | Map of Four Inference Tasks + handoff | 1' | 1' |
+| 12 | From Modeling to Inference: Filtering + handoff | 1' | 1' |
 | | *Presenter 1 subtotal* | *14'* | *14'* |
 | **Presenter 2 — Inference & Coding** | | | |
 | 13 | Filtering: Is It Raining Today? | 1.5' | 1.5' |
@@ -305,16 +305,19 @@ If you are more than 1 minute behind at a checkpoint, drop the next optional ite
 
 ---
 
-### Frame 12 — Map of Four Core Inference Tasks ⏱ 1'
+### Frame 12 — From Modeling to Inference: Filtering ⏱ 1'
 
-> Once the model is defined, there are four standard questions.
->
-> 1. **Filtering**: what is the current state, given everything observed so far?
-> 2. **Prediction**: what will the state be k steps in the future?
-> 3. **Smoothing**: using later evidence, refine our estimate of a past state.
-> 4. **Decoding**: what is the single most likely sequence of hidden states? That is the Viterbi algorithm.
->
-> Filtering is the one we focus on, because it is what a real-time agent needs.
+`[POINT TO THE TIMELINE]`
+
+> In practice we never see the hidden path. We only have the observations up to now, the green window. The question a real-time agent asks is: **what is the state right now, at time t?** That is called **Filtering**. Asking about the past would be smoothing, about the future prediction, but today we focus on the present.
+
+`[POINT TO THE FORMULA]`
+
+> Formally, we want the belief b_t: the probability of each state at time t, given all evidence so far.
+
+`[POINT TO THE "WHY NOT BRUTE FORCE" BOX]`
+
+> Could we just use the joint probability from the previous slide? We would have to sum over every possible hidden path, and there are N to the power t of them. That explodes very quickly. We need a smarter, recursive algorithm.
 
 **Handoff:**
 
