@@ -422,48 +422,36 @@ probability of a concrete path. Match each colored factor to the graph.}
 \end{frame}
 
 % 12
-\begin{frame}{Map of Four Core HMM Inference Tasks}
-\tagline{INFERENCE TASKS ON HMMS}
+\begin{frame}{From Modeling to Inference: Filtering}
+\tagline{GIVEN ONLY OBSERVATIONS $e_{1:t}$, INFER THE HIDDEN STATE $X_t$}
 \begin{center}
 \begin{tikzpicture}[x=1cm,y=1cm]
-% Shaded observed window
-\fill[Mint,rounded corners=4pt] (-.55,-.48) rectangle (5.75,.52);
-\node[font=\scriptsize\bfseries,text=Teal] at (2.6,.72)
+\fill[Mint,rounded corners=4pt] (-.55,-.42) rectangle (5.75,.48);
+\node[font=\scriptsize\bfseries,text=Teal] at (2.6,.68)
   {Observed evidence $e_{1:t}$};
-% Timeline axis
-\draw[Line,very thick,-{Latex[length=2.2mm]}] (-.8,0) -- (10.2,0);
+\draw[Line,very thick,-{Latex[length=2.2mm]}] (-.8,0) -- (10.0,0);
 \foreach \x/\lbl in {0/$1$, 2.2/$s$, 5.2/$t$, 8.2/$t+k$}{
-  \fill[Navy] (\x,0) circle (2.6pt);
-  \node[below=.1cm,font=\scriptsize\bfseries,text=Ink] at (\x,0) {\lbl};
+  \fill[Navy] (\x,0) circle (2.4pt);
+  \node[below=.16cm,font=\scriptsize,text=Muted] at (\x,0) {\lbl};
 }
-% Highlight current t
-\draw[Teal,very thick] (5.2,0) circle (5pt);
-% Callout arrows
-\node[font=\scriptsize\bfseries,text=Blue] at (2.2,-1.05) {Smoothing};
-\draw[arr,thin] (2.2,-.82) -- (2.2,-.42);
-\node[font=\scriptsize\bfseries,text=Teal] at (5.2,-1.05) {Filtering (Focus)};
-\draw[arr,Teal,thick] (5.2,-.82) -- (5.2,-.42);
-\node[font=\scriptsize\bfseries,text=Ink] at (8.2,-1.05) {Prediction};
-\draw[arr,thin] (8.2,-.82) -- (8.2,-.42);
+\fill[Teal] (5.2,0) circle (3.4pt);
+\draw[Teal,very thick] (5.2,0) circle (6.5pt);
+\node[font=\scriptsize\bfseries,text=Teal] at (5.2,-1.02)
+  {Filtering: estimate current $X_t$};
+\draw[arr,Teal,thick] (5.2,-.82) -- (5.2,-.50);
+\node[font=\tiny,text=Muted] at (2.2,-.68) {(past: Smoothing)};
+\node[font=\tiny,text=Muted] at (8.2,-.68) {(future: Prediction)};
 \end{tikzpicture}
 \end{center}
+\vspace{.1cm}
+\begin{block}{Filtering (Monitoring) --- Core Inference Task}
+\[b_t(x) = P(X_t = x \mid e_{1:t})\]
+\end{block}
 \vspace{.12cm}
-\begin{columns}[T,onlytextwidth]
-\column{.48\textwidth}
-\softbox{\textcolor{Teal}{1. Filtering:} $P(X_t \mid e_{1:t})$}{%
-Estimate the \textbf{current} state as new evidence streams in.}
-\vspace{.12cm}
-\softbox{2. Prediction: $P(X_{t+k} \mid e_{1:t})$}{%
-Predict a \textbf{future} state $k$ steps ahead without new evidence.}
-\column{.48\textwidth}
-\softbox{3. Smoothing: $P(X_s \mid e_{1:t}),\; s < t$}{%
-Use later evidence to refine \textbf{past} state estimates.}
-\vspace{.12cm}
-\softbox{4. Decoding: $\arg\max_{x_{1:t}} P(x_{1:t} \mid e_{1:t})$}{%
-Find the \textbf{most likely sequence} of hidden states (Viterbi algorithm).}
-\end{columns}
+\softbox{Why not brute-force Joint Probability?}{Summing over all hidden paths $x_{1:t}$ requires $N^t$ combinations --- intractable for long sequences, so we need an efficient recursive algorithm.}
 \note{%
-Wrap up Part 1: once $(\pi, A, B)$ is modeled, these are the four key
-queries on an HMM. Highlight Filtering to transition smoothly into
-Part 2's inference algorithms.}
+Bridge directly from Joint Probability to Part 2: in practice we only
+observe e_{1:t} and want the current hidden state distribution b_t(x) =
+P(X_t | e_{1:t}). Hand over cleanly to Khang for the Filtering algorithm
+and live demo.}
 \end{frame}

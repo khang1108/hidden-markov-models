@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ghostbusters HMM — Interactive Demo (4×5 Grid)</title>
+<style>
+  :root {
+    --paper: #f7f8fa;
+    --surface: #ffffff;
+    --ink: #161b22;
+    --muted: #5a6572;
+    --line: #dfe3e8;
+    --blue: #005484;
+    --teal: #00897c;
+    --red: #e53935;
+    --orange: #f57c00;
+    --cyan: #0091ea;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  header .sub {
+    font-size: 0.84rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .seg {
+    display: inline-flex;
+    background: #eceff3;
+    padding: 3px;
+    border-radius: 8px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--blue);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  main {
+    flex: 1;
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 20px 24px 30px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  button.btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 7px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  button.btn:hover { border-color: #9aa7b4; background: #fbfcfd; }
+  button.btn:active { transform: translateY(1px); }
+  button.btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  button.btn.primary:hover { filter: brightness(1.08); }
+  button.btn.danger { background: var(--red); color: #fff; border-color: var(--red); }
+  button.btn.active { background: #e6f4f1; color: var(--teal); border-color: var(--teal); }
+
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 0.86rem;
+  }
+  .legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: var(--muted);
+  }
+  .sw {
+    display: inline-block;
+    width: 11px; height: 11px;
+    border-radius: 3px;
+    vertical-align: -1px;
+    margin-right: 4px;
+  }
+
+  .sec-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .gauge-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.86rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .gauge-track {
+    height: 10px;
+    background: #eceff3;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .gauge-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.25s ease, background 0.25s ease;
+  }
+
+  table.b-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.b-table th, table.b-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #ebeff2;
+    text-align: center;
+  }
+  table.b-table th:first-child, table.b-table td:first-child {
+    text-align: left;
+  }
+  table.b-table th {
+    color: var(--muted);
+    font-weight: 700;
+    border-bottom: 1.5px solid var(--line);
+  }
+  table.b-table td.hl-red, table.b-table th.hl-red { background: #fdecea; color: #b71c1c; font-weight: 700; }
+  table.b-table td.hl-orange, table.b-table th.hl-orange { background: #fff3e0; color: #e65100; font-weight: 700; }
+  table.b-table td.hl-blue, table.b-table th.hl-blue { background: #e1f5fe; color: #01579b; font-weight: 700; }
+
+  .math-box {
+    background: var(--paper);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 7px 7px 0;
+    padding: 10px 13px;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+  .math-box code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #e6eff5;
+    color: var(--blue);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .banner {
+    display: none;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.94rem;
+    margin-bottom: 12px;
+  }
+  .banner.win { display: block; background: #e6f4ea; color: #137333; border: 1px solid #a8dab5; }
+  .banner.lose { display: block; background: #fce8e6; color: #c5221f; border: 1px solid #f6aea9; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Ghostbusters HMM — Sonar Tracking (4×5 Grid)</h1>
+    <div class="sub">Matches Slide 8 Transition A (76% clockwise) &amp; Emission Table B = P(Color | d)</div>
+  </div>
+  <div class="seg" id="mode-seg">
+    <button class="active" data-mode="slide">Slide 8 Mode (T=1: 1.00)</button>
+    <button data-mode="game">Play Mode (Uniform 0.05)</button>
+  </div>
+</header>
+
+<main>
+  <div class="layout">
+    <!-- LEFT: 4x5 BOARD -->
+    <div class="card">
+      <div class="toolbar">
+        <button class="btn primary" id="btn-elapse">Elapse Time (+1 Step)</button>
+        <button class="btn danger" id="btn-bust">Bust Ghost!</button>
+        <button class="btn active" id="btn-heatmap">Heatmap: ON</button>
+        <button class="btn" id="btn-ghost">Show Ghost: ON</button>
+        <button class="btn" id="btn-reset">Reset</button>
+      </div>
+
+      <div id="result-banner" class="banner"></div>
+
+      <canvas id="board" width="660" height="528"></canvas>
+
+      <div class="status-bar">
+        <div class="legend">
+          <span><span class="sw" style="background:#ff1744"></span>Red border: d = 0–1</span>
+          <span><span class="sw" style="background:#ff9100"></span>Orange border: d = 2</span>
+          <span><span class="sw" style="background:#00e5ff"></span>Blue border: d ≥ 3</span>
+        </div>
+        <div style="font-weight:700; color:var(--blue);" id="step-badge">Step T = 1</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE MODEL & MATH INSPECTOR -->
+    <div class="card">
+      <div class="sec-title">Belief Uncertainty (Entropy)</div>
+      <div class="gauge-head">
+        <span id="ent-label">Completely certain</span>
+        <span id="ent-val" style="font-variant-numeric:tabular-nums;">0.00 / 4.32 bits</span>
+      </div>
+      <div class="gauge-track">
+        <div class="gauge-fill" id="ent-bar" style="width:0%; background:var(--teal);"></div>
+      </div>
+
+      <div class="sec-title">Emission Table B = P(Color | Manhattan distance d)</div>
+      <table class="b-table" id="b-table">
+        <thead>
+          <tr>
+            <th>Distance d</th>
+            <th data-col="red">Red</th>
+            <th data-col="orange">Orange</th>
+            <th data-col="blue">Blue</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>d = 0–1 (very close)</td><td data-col="red">0.80</td><td data-col="orange">0.15</td><td data-col="blue">0.05</td></tr>
+          <tr><td>d = 2 (close)</td><td data-col="red">0.10</td><td data-col="orange">0.75</td><td data-col="blue">0.15</td></tr>
+          <tr><td>d = 3 (medium)</td><td data-col="red">0.05</td><td data-col="orange">0.25</td><td data-col="blue">0.70</td></tr>
+          <tr><td>d ≥ 4 (far)</td><td data-col="red">0.02</td><td data-col="orange">0.08</td><td data-col="blue">0.90</td></tr>
+        </tbody>
+      </table>
+
+      <div class="sec-title">Last Action</div>
+      <div class="math-box" id="event-box">
+        <b>Step 1 (T = 1):</b> Ghost is at cell <code>(3, 2)</code> with probability <code>1.00</code>.<br/>
+        Click <b>Elapse Time</b> to see Step 2 (<code>0.76</code> &amp; four <code>0.06</code> cells), then click <code>(4, 4)</code> to sense!
+      </div>
+
+      <div class="sec-title">Cell Formula Inspector (Hover)</div>
+      <div class="math-box" id="hover-box" style="border-left-color:var(--teal); margin-bottom:0;">
+        Hover over any cell on the grid to inspect its Manhattan distance <i>d</i> and normalized update calculation.
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// Exact Slide 8 parameters: 4 rows x 5 cols (row 0 = top, row 3 = bottom)
+const ROWS = 4, COLS = 5;
+
+// Exact Slide 8 Emission table B = P(Color | Manhattan distance d)
+const B_TABLE = {
+  d01: { red: 0.80, orange: 0.15, blue: 0.05 },
+  d2:  { red: 0.10, orange: 0.75, blue: 0.15 },
+  d3:  { red: 0.05, orange: 0.25, blue: 0.70 },
+  d4p: { red: 0.02, orange: 0.08, blue: 0.90 }
+};
+
+function emitProb(color, d) {
+  const bucket = d <= 1 ? 'd01' : d === 2 ? 'd2' : d === 3 ? 'd3' : 'd4p';
+  return B_TABLE[bucket][color];
+}
+
+// Clockwise neighbor on 4x5 grid (matches Slide 8: from (r=2, c=1) moves RIGHT to (r=2, c=2))
+function clockwiseNeighbor(r, c) {
+  if (r === 2 && c === 1) return { r: 2, c: 2 };
+  if (r === 2 && c === 2) return { r: 2, c: 3 };
+  if (r === 2 && c === 3) return { r: 1, c: 3 };
+  if (r === 1 && c === 3) return { r: 1, c: 2 };
+  if (r === 1 && c === 2) return { r: 1, c: 1 };
+  if (r === 1 && c === 1) return { r: 2, c: 1 };
+  if (r === 0 && c < COLS - 1) return { r: 0, c: c + 1 };
+  if (c === COLS - 1 && r < ROWS - 1) return { r: r + 1, c: COLS - 1 };
+  if (r === ROWS - 1 && c > 0) return { r: ROWS - 1, c: c - 1 };
+  return { r: r - 1, c: 0 };
+}
+
+function transitionDist(r, c) {
+  const cw = clockwiseNeighbor(r, c);
+  const candidates = [
+    { r, c },
+    { r: r - 1, c },
+    { r: r + 1, c },
+    { r, c: c - 1 },
+    { r, c: c + 1 }
+  ].filter(p => p.r >= 0 && p.r < ROWS && p.c >= 0 && p.c < COLS);
+
+  const others = candidates.filter(p => !(p.r === cw.r && p.c === cw.c));
+  const pCW = 0.76;
+  const pOther = (1 - pCW) / others.length;
+  return [{ r: cw.r, c: cw.c, p: pCW }, ...others.map(p => ({ r: p.r, c: p.c, p: pOther }))];
+}
+
+const state = {
+  mode: 'slide',     // 'slide' | 'game'
+  ghost: { r: 2, c: 1 },
+  belief: [],
+  prevBelief: null,
+  lastZ: null,
+  lastPing: null,    // { r, c, color }
+  step: 1,
+  showHeatmap: true,
+  showGhost: true,
+  bustMode: false,
+  hoverCell: null,
+  ripples: []
+};
+
+function makeGrid(val) {
+  return Array.from({ length: ROWS }, () => Array(COLS).fill(val));
+}
+
+function heatmapColor(p) {
+  // Exact Slide 8 palette: csBlue (24,52,235) -> csPurp (98,28,158) -> csRed (215,24,24)
+  if (p < 0.005) return 'rgb(24, 52, 235)';
+  if (p < 0.20) {
+    const t = Math.min(1, (p - 0.005) / 0.12);
+    const r = Math.round(24 + (115 - 24) * t);
+    const g = Math.round(52 + (26 - 52) * t);
+    const b = Math.round(235 + (165 - 235) * t);
+    return `rgb(${r},${g},${b})`;
+  }
+  const t = Math.min(1, (p - 0.20) / 0.55);
+  const r = Math.round(115 + (215 - 115) * t);
+  const g = Math.round(26 + (24 - 26) * t);
+  const b = Math.round(165 + (24 - 165) * t);
+  return `rgb(${r},${g},${b})`;
+}
+
+function highlightBCol(color) {
+  document.querySelectorAll('#b-table [data-col]').forEach(el => {
+    el.classList.remove('hl-red', 'hl-orange', 'hl-blue');
+    if (color && el.dataset.col === color) {
+      el.classList.add('hl-' + color);
+    }
+  });
+}
+
+function updateEntropy() {
+  let H = 0;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const p = state.belief[r][c];
+      if (p > 1e-12) H -= p * Math.log2(p);
+    }
+  const maxH = Math.log2(ROWS * COLS);
+  const pct = (H / maxH) * 100;
+  document.getElementById('ent-val').textContent = `${H.toFixed(2)} / ${maxH.toFixed(2)} bits`;
+  const bar = document.getElementById('ent-bar');
+  bar.style.width = pct.toFixed(1) + '%';
+  bar.style.background = pct > 65 ? 'var(--red)' : pct > 25 ? 'var(--orange)' : 'var(--teal)';
+  document.getElementById('ent-label').textContent =
+    pct < 5 ? 'Completely certain'
+    : pct < 30 ? 'Highly focused'
+    : pct < 70 ? 'Spreading / tracking'
+    : 'High uncertainty (uniform)';
+  document.getElementById('step-badge').textContent = `Step T = ${state.step}`;
+}
+
+function resetDemo(mode) {
+  if (mode) state.mode = mode;
+  document.querySelectorAll('#mode-seg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === state.mode);
+  });
+
+  state.step = 1;
+  state.lastPing = null;
+  state.prevBelief = null;
+  state.lastZ = null;
+  state.bustMode = false;
+  state.ripples = [];
+  highlightBCol(null);
+  document.getElementById('btn-bust').textContent = 'Bust Ghost!';
+  const banner = document.getElementById('result-banner');
+  banner.className = 'banner';
+  banner.textContent = '';
+
+  if (state.mode === 'slide') {
+    state.ghost = { r: 2, c: 1 }; // Row 3, Col 2 (exact Slide 8!)
+    state.belief = makeGrid(0);
+    state.belief[2][1] = 1.0;
+    state.showGhost = true;
+    state.showHeatmap = true;
+    document.getElementById('event-box').innerHTML =
+      `<b>Step 1 (T = 1):</b> Ghost is at cell <code>(3, 2)</code> with probability <code>1.00</code>.<br/>` +
+      `Click <b>Elapse Time</b> to replay Step 2 (<code>0.76</code> &amp; four <code>0.06</code> cells), then click <code>(4, 4)</code> to sense!`;
+  } else {
+    state.ghost = { r: Math.floor(Math.random() * ROWS), c: Math.floor(Math.random() * COLS) };
+    state.belief = makeGrid(1 / (ROWS * COLS));
+    state.showGhost = false;
+    state.showHeatmap = true;
+    document.getElementById('event-box').innerHTML =
+      `<b>New Game (Uniform Prior):</b> Ghost is hidden randomly on the 4×5 grid (<code>0.05</code> each).<br/>` +
+      `Click any cell to fire a Sonar reading!`;
+  }
+
+  document.getElementById('btn-ghost').textContent = 'Show Ghost: ' + (state.showGhost ? 'ON' : 'OFF');
+  document.getElementById('btn-heatmap').textContent = 'Heatmap: ' + (state.showHeatmap ? 'ON' : 'OFF');
+  document.getElementById('btn-heatmap').classList.toggle('active', state.showHeatmap);
+  document.getElementById('hover-box').innerHTML =
+    'Hover over any cell on the grid to inspect its Manhattan distance <i>d</i> and normalized update calculation.';
+  updateEntropy();
+}
+
+function elapseTime() {
+  if (state.mode === 'slide' && state.step === 1) {
+    state.ghost = { r: 2, c: 2 };
+  } else {
+    const tps = transitionDist(state.ghost.r, state.ghost.c);
+    const u = Math.random();
+    let acc = 0;
+    for (const nxt of tps) {
+      acc += nxt.p;
+      if (u <= acc) { state.ghost = { r: nxt.r, c: nxt.c }; break; }
+    }
+  }
+
+  const nextB = makeGrid(0);
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const b = state.belief[r][c];
+      if (!b) continue;
+      for (const nxt of transitionDist(r, c)) {
+        nextB[nxt.r][nxt.c] += b * nxt.p;
+      }
+    }
+
+  state.prevBelief = null;
+  state.lastZ = null;
+  state.lastPing = null;
+  highlightBCol(null);
+  state.belief = nextB;
+  state.step += 1;
+
+  document.getElementById('event-box').innerHTML =
+    `<b>Elapse Time (T = ${state.step}):</b> Ghost moves via transition <code>A</code> (76% clockwise, 24% adjacent/stay) → belief spreads, <b>uncertainty grows</b>.`;
+  updateEntropy();
+}
+
+function senseCell(r, c) {
+  const distTrue = Math.abs(r - state.ghost.r) + Math.abs(c - state.ghost.c);
+
+  // In Slide mode at T=2 clicking (3,3) [1-indexed (4,4)], deterministically return Orange to reproduce exact Slide 8 Step 3!
+  let obs;
+  if (state.mode === 'slide' && state.step === 2 && r === 3 && c === 3) {
+    obs = 'orange';
+  } else {
+    const u = Math.random();
+    const pR = emitProb('red', distTrue);
+    const pO = emitProb('orange', distTrue);
+    obs = u < pR ? 'red' : u < pR + pO ? 'orange' : 'blue';
+  }
+
+  state.prevBelief = state.belief.map(row => [...row]);
+  let Z = 0;
+  const unnorm = makeGrid(0);
+  for (let i = 0; i < ROWS; i++)
+    for (let j = 0; j < COLS; j++) {
+      const d = Math.abs(i - r) + Math.abs(j - c);
+      unnorm[i][j] = state.belief[i][j] * emitProb(obs, d);
+      Z += unnorm[i][j];
+    }
+
+  if (Z > 0) {
+    for (let i = 0; i < ROWS; i++)
+      for (let j = 0; j < COLS; j++)
+        state.belief[i][j] = unnorm[i][j] / Z;
+  }
+
+  state.lastZ = Z;
+  state.lastPing = { r, c, color: obs };
+  highlightBCol(obs);
+
+  const colorHex = { red: '#ff1744', orange: '#ff9100', blue: '#00e5ff' };
+  const colorName = { red: 'Red (very close)', orange: 'Orange (close)', blue: 'Blue (far)' };
+  const pad = 8, gap = 4;
+  const cw = (660 - pad*2 - gap*(COLS-1)) / COLS;
+  const ch = (528 - pad*2 - gap*(ROWS-1)) / ROWS;
+  state.ripples.push({
+    x: pad + c*(cw+gap) + cw/2,
+    y: pad + r*(ch+gap) + ch/2,
+    rad: 14,
+    alpha: 0.95,
+    color: colorHex[obs]
+  });
+
+  document.getElementById('event-box').innerHTML =
+    `<b>Observe at (${r+1}, ${c+1}):</b> Sonar reads <b>${colorName[obs]}</b>.<br/>` +
+    `Multiply each cell by the <b>${colorName[obs].split(' ')[0]}</b> column of <code>B</code> and normalize by <code>Z = ${Z.toFixed(3)}</code> → <b>uncertainty drops</b>!`;
+  updateEntropy();
+  updateHoverInfo();
+}
+
+function updateHoverInfo() {
+  const box = document.getElementById('hover-box');
+  if (!state.hoverCell) return;
+  const { r, c } = state.hoverCell;
+  const cur = state.belief[r][c];
+
+  if (state.lastPing && state.prevBelief && state.lastZ) {
+    const d = Math.abs(r - state.lastPing.r) + Math.abs(c - state.lastPing.c);
+    const col = state.lastPing.color;
+    const prev = state.prevBelief[r][c];
+    const bVal = emitProb(col, d);
+    const colLabel = col === 'red' ? 'Red' : col === 'orange' ? 'Orange' : 'Blue';
+    box.innerHTML =
+      `<b>Cell (${r+1}, ${c+1})</b> — distance <code>d = ${d}</code> from sensor:<br/>` +
+      `<code>${prev.toFixed(2)}</code> × <code>B(${colLabel}|d=${d}) = ${bVal.toFixed(2)}</code> ÷ <code>Z (${state.lastZ.toFixed(3)})</code> = <b><code>${cur.toFixed(2)}</code></b>`;
+  } else {
+    box.innerHTML =
+      `<b>Cell (${r+1}, ${c+1}):</b> Current belief = <b><code>${cur < 0.005 ? '<0.01' : cur.toFixed(2)}</code></b> (${(cur*100).toFixed(1)}%).`;
+  }
+}
+
+function renderLoop() {
+  const canvas = document.getElementById('board');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.fillStyle = '#11151b';
+  ctx.fillRect(0, 0, w, h);
+
+  const pad = 8, gap = 4;
+  const cw = (w - pad*2 - gap*(COLS-1)) / COLS;
+  const ch = (h - pad*2 - gap*(ROWS-1)) / ROWS;
+  const borderHex = { red: '#ff1744', orange: '#ff9100', blue: '#00e5ff' };
+
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const x = pad + c * (cw + gap);
+      const y = pad + r * (ch + gap);
+      const p = state.belief[r][c];
+
+      ctx.fillStyle = state.showHeatmap ? heatmapColor(p) : '#263442';
+      ctx.fillRect(x, y, cw, ch);
+
+      if (state.hoverCell && state.hoverCell.r === r && state.hoverCell.c === c) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x + 1.5, y + 1.5, cw - 3, ch - 3);
+      }
+
+      if (state.showGhost && state.ghost.r === r && state.ghost.c === c) {
+        ctx.beginPath();
+        ctx.arc(x + cw/2, y + ch/2, Math.min(cw, ch) * 0.30, 0, Math.PI * 2);
+        ctx.fillStyle = '#000000';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      if (state.lastPing && state.lastPing.r === r && state.lastPing.c === c) {
+        ctx.strokeStyle = borderHex[state.lastPing.color];
+        ctx.lineWidth = 6;
+        ctx.strokeRect(x + 3, y + 3, cw - 6, ch - 6);
+      }
+
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`(${r+1},${c+1})`, x + 7, y + 6);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = state.showHeatmap ? '700 20px Inter, sans-serif' : '600 15px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const txt = state.showHeatmap ? (p < 0.005 ? '<.01' : p.toFixed(2)) : '?';
+      ctx.fillText(txt, x + cw/2, y + ch/2 + 2);
+    }
+  }
+
+  for (let i = state.ripples.length - 1; i >= 0; i--) {
+    const rp = state.ripples[i];
+    rp.rad += 7;
+    rp.alpha -= 0.025;
+    if (rp.alpha <= 0) { state.ripples.splice(i, 1); continue; }
+    ctx.save();
+    ctx.strokeStyle = rp.color;
+    ctx.globalAlpha = rp.alpha;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rp.rad, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+function cellFromEvent(e) {
+  const canvas = document.getElementById('board');
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const pad = 8, gap = 4;
+  const cw = (canvas.width - pad*2 - gap*(COLS-1)) / COLS;
+  const ch = (canvas.height - pad*2 - gap*(ROWS-1)) / ROWS;
+  const c = Math.floor((mx - pad) / (cw + gap));
+  const r = Math.floor((my - pad) / (ch + gap));
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+  return { r, c };
+}
+
+document.getElementById('board').addEventListener('mousemove', e => {
+  state.hoverCell = cellFromEvent(e);
+  updateHoverInfo();
+});
+document.getElementById('board').addEventListener('mouseleave', () => {
+  state.hoverCell = null;
+});
+document.getElementById('board').addEventListener('click', e => {
+  const cell = cellFromEvent(e);
+  if (!cell) return;
+  if (state.bustMode) {
+    state.bustMode = false;
+    state.showGhost = true;
+    document.getElementById('btn-ghost').textContent = 'Show Ghost: ON';
+    document.getElementById('btn-bust').textContent = 'Bust Ghost!';
+    const hit = (cell.r === state.ghost.r && cell.c === state.ghost.c);
+    const banner = document.getElementById('result-banner');
+    banner.className = 'banner ' + (hit ? 'win' : 'lose');
+    banner.textContent = hit
+      ? `CAUGHT IT! The ghost was indeed at cell (${cell.r+1}, ${cell.c+1})!`
+      : `Missed at (${cell.r+1}, ${cell.c+1}) — the ghost was actually at (${state.ghost.r+1}, ${state.ghost.c+1})!`;
+    return;
+  }
+  senseCell(cell.r, cell.c);
+});
+
+document.querySelectorAll('#mode-seg button').forEach(b => {
+  b.addEventListener('click', () => resetDemo(b.dataset.mode));
+});
+document.getElementById('btn-elapse').addEventListener('click', elapseTime);
+document.getElementById('btn-reset').addEventListener('click', () => resetDemo());
+document.getElementById('btn-bust').addEventListener('click', () => {
+  state.bustMode = !state.bustMode;
+  document.getElementById('btn-bust').textContent = state.bustMode ? 'Click a cell to bust...' : 'Bust Ghost!';
+});
+document.getElementById('btn-heatmap').addEventListener('click', () => {
+  state.showHeatmap = !state.showHeatmap;
+  const btn = document.getElementById('btn-heatmap');
+  btn.textContent = 'Heatmap: ' + (state.showHeatmap ? 'ON' : 'OFF');
+  btn.classList.toggle('active', state.showHeatmap);
+});
+document.getElementById('btn-ghost').addEventListener('click', () => {
+  state.showGhost = !state.showGhost;
+  document.getElementById('btn-ghost').textContent = 'Show Ghost: ' + (state.showGhost ? 'ON' : 'OFF');
+});
+
+resetDemo('slide');
+renderLoop();
+</script>
+</body>
+</html>
