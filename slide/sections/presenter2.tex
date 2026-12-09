@@ -123,142 +123,237 @@ on the previous slide. If time permits, change obs to [1, 1, 1, 1] and
 re-run.}
 \end{frame}
 
-% 15 (Slide 4 - 3 min)
-\begin{frame}{Forward Algorithm: Probability of an Observation Sequence}
-\tagline{Compute $P(e_{1:T})$, e.g., to compare which model best explains
-the data (speech recognition)}
+% 15a-intro (What is alpha, ~1.5 min)
+\setsource{Jurafsky \& Martin (SLP3, App. A)}
+\begin{frame}{Forward Variable: What Is $\alpha_t(j)$?}
+\tagline{Why we define $\alpha_t(j)$ before building the Forward Trellis}
 \begin{columns}[T,onlytextwidth]
-\column{.40\textwidth}
+\column{.56\textwidth}
+\begin{block}{Definition}
+\centering$\alpha_t(j) = P(e_{1:t},\; X_t = j \mid \lambda)$\par\vspace{.08cm}
+\raggedright\scriptsize Joint probability of observing $e_{1:t}$ \textbf{and}
+ending in state $j$ at step $t$ (summed over all paths).
+\end{block}
+\vspace{.08cm}
+\softbox{1. Initialization ($t=1$)}{%
+$\alpha_1(j) = \pi_j\, b_j(e_1)$ \quad
+{\scriptsize($\alpha_1(\mathrm{R}) = 0.45,\;\alpha_1(\mathrm{S}) = 0.10$)}}
+\par\vspace{.08cm}
+\softbox{2. Recursion ($t > 1$)}{%
+$\alpha_t(j) = \big[\sum_i \alpha_{t-1}(i)\, a_{ij}\big]\, b_j(e_t)$}
+\par\vspace{.08cm}
+\softbox{3. Termination ($t=T$)}{%
+$P(e_{1:T}\mid\lambda) = \sum_j \alpha_T(j)$}
+\column{.41\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{%
-img/generated/forward_complexity.png}
-\column{.57\textwidth}
-\small
-\textbf{Brute force:} sum over all hidden state sequences
-\[
-P(e_{1:T}) = \sum_{x_{1:T}} P(x_1)P(e_1\mid x_1)
-\prod_{t=2}^{T} P(x_t\mid x_{t-1})P(e_t\mid x_t)
-\]
-There are $N^T$ sequences. For $N=10,\ T=15$: $10^{15}$ paths.
+\begin{tikzpicture}[
+  nd/.style={rounded corners=3pt,draw=Blue,fill=Pale,
+    minimum width=1.55cm,minimum height=.62cm,align=center,
+    font=\scriptsize,inner sep=2pt}
+]
+\node[nd] (r) at (0,1.45) {$\alpha_{t-1}(\mathrm{R})$};
+\node[nd] (s) at (0,0) {$\alpha_{t-1}(\mathrm{S})$};
+\node[nd,fill=Mint,draw=Teal,thick] (cur) at (3.0,.72) {$\alpha_t(j)$};
+\node[obs,minimum width=1.1cm,minimum height=.58cm,font=\scriptsize]
+  (obs) at (3.0,-.55) {$e_t$};
+\draw[arr] (r) -- node[above,sloped,font=\scriptsize,text=Navy]{$a_{\mathrm{R}j}$} (cur);
+\draw[arr] (s) -- node[below,sloped,font=\scriptsize,text=Muted]{$a_{\mathrm{S}j}$} (cur);
+\draw[em] (cur) -- node[right,font=\scriptsize,text=Teal]{$b_j(e_t)$} (obs);
+\end{tikzpicture}
+\par\vspace{.18cm}
+\softbox{How $\alpha_t$ differs from belief $b_t$}{%
+$b_t(j) = P(X_t=j\mid e_{1:t})$ sums to $1$; $\alpha_t(j) =
+P(e_{1:t}, X_t=j)$ is \textbf{unnormalized}, so its sum equals
+$P(e_{1:t})$.}
+\end{columns}
+\note{%
+Motivate alpha before drawing the full trellis: instead of enumerating
+N\^{}T paths, each cell alpha\_t(j) caches the total probability of
+seeing e\_{1:t} and landing in state j. Explain Initialization,
+Recursion, and Termination, plus why alpha is unnormalized compared to b\_t.}
+\end{frame}
+
+% 15a (Forward Trellis - SLP3 style, ~2 min)
+\begin{frame}{Forward Algorithm: Summing Paths on a Trellis}
+\tagline{Problem 1 (Likelihood): compute $P(e_{1:T} \mid \lambda)$ for
+observations \texttt{[U, U, No-U]}}
+\begin{center}
+\begin{tikzpicture}[
+  cell/.style={rounded corners=3pt,draw=Blue,fill=Pale,
+    minimum width=2.15cm,minimum height=.78cm,align=center,
+    font=\scriptsize,inner sep=2pt}
+]
+% Column headers
+\node[font=\scriptsize\bfseries,text=Navy] at (0,2.38) {$t=1$ (U)};
+\node[font=\scriptsize\bfseries,text=Navy] at (3.3,2.38) {$t=2$ (U)};
+\node[font=\scriptsize\bfseries,text=Navy] at (6.6,2.38) {$t=3$ (No-U)};
+\node[font=\scriptsize\bfseries,text=Navy] at (9.55,2.38) {Output};
+% Row labels
+\node[font=\small\bfseries,text=Navy,anchor=east] at (-1.28,1.62) {Rain};
+\node[font=\small\bfseries,text=Ink,anchor=east] at (-1.28,0) {Sun};
+% Trellis cells
+\node[cell] (r1) at (0,1.62) {$\alpha_1(\mathrm{R})=\mathbf{0.450}$};
+\node[cell] (s1) at (0,0) {$\alpha_1(\mathrm{S})=\mathbf{0.100}$};
+\node[cell,fill=Mint,draw=Teal,thick] (r2) at (3.3,1.62)
+  {$\alpha_2(\mathrm{R})=\mathbf{0.3105}$};
+\node[cell] (s2) at (3.3,0) {$\alpha_2(\mathrm{S})=\mathbf{0.0410}$};
+\node[cell] (r3) at (6.6,1.62) {$\alpha_3(\mathrm{R})=\mathbf{0.0230}$};
+\node[cell] (s3) at (6.6,0) {$\alpha_3(\mathrm{S})=\mathbf{0.0975}$};
+\node[cell,fill=Cream,draw=GoldEdge,thick,minimum width=2.2cm,minimum height=.92cm]
+  (sum) at (9.55,.81) {\textbf{Sum}\\$P(O)=\mathbf{0.1204}$};
+% Edges t=1 -> t=2
+\draw[arr] (r1) -- node[above,font=\tiny,text=Navy]{0.7} (r2);
+\draw[arr] (s1) -- node[below,font=\tiny,text=Muted]{0.7} (s2);
+\draw[arr] (s1) -- node[pos=.22,below,sloped,font=\tiny,text=Navy]{0.3} (r2);
+\draw[arr] (r1) -- node[pos=.22,above,sloped,font=\tiny,text=Muted]{0.3} (s2);
+% Edges t=2 -> t=3
+\draw[arr] (r2) -- (r3);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s2) -- (r3);
+\draw[arr] (r2) -- (s3);
+% Output sum
+\draw[arr,draw=Teal] (r3.east) -- (sum.west);
+\draw[arr,draw=Teal] (s3.east) -- (sum.west);
+\end{tikzpicture}
+\end{center}
+\vspace{-.08cm}
+\centering\scriptsize
+Example $\alpha_2(\mathrm{R}) = (0.450\cdot 0.7 + 0.100\cdot 0.3)\times 0.9 = \mathbf{0.3105}$.
+\quad Normalizing $\alpha_t$ recovers Filtering ($81.8\% \to 88.3\% \to 19.1\%$).
 \par\vspace{.12cm}
-\textbf{Forward:} store $\alpha_t(x) = P(X_t = x,\ e_{1:t})$
-\begin{align*}
-\alpha_{t+1}(x') &= P(e_{t+1}\mid x') \textstyle\sum_x P(x'\mid x)\,\alpha_t(x)\\
-P(e_{1:T}) &= \textstyle\sum_x \alpha_T(x)
-\end{align*}
-Same loop as Filtering, \textbf{without normalizing}:
-\texttt{alpha = (alpha @ A) * B[:, e]}. Cost: $O(TN^2)$.
-\end{columns}
-\vspace{.1cm}
-\small Weather example: both give $P(e_{1:5}) = 0.0343$. At $T=16$:
-brute force $\approx 387$ ms, Forward $\approx 0.04$ ms.
-\note{%
-Run Part 2: forward\_naive and forward\_dp both return 0.0343, then
-show the runtime benchmark as T grows from 4 to 16. Note: for long
-sequences alpha underflows, so normalize per step or compute in log space.}
-\end{frame}
-
-% 15a (Grid robot - model, ~1 min)
-\begin{frame}{Example: Robot on a $4\times5$ Grid}
-\tagline{Same Filtering algorithm, now with robot grid coordinates as states}
 \begin{columns}[T,onlytextwidth]
-\column{.36\textwidth}
-\centering
-\includegraphics[width=\linewidth]{img/generated/grid_map.png}
-\par\raggedright\scriptsize
-Gray cells are obstacles. Arrows show the true path (unknown to the
-robot). Coordinates are (row, col).
-\column{.61\textwidth}
-\small
-\textbf{States:} 16 free cells. Starting location is unknown, so prior is
-uniform $1/16$.
-\par\vspace{.1cm}
-\textbf{Motion ($A$):} commanded step succeeds with probability $0.8$,
-stays put with $0.2$. Hitting a wall stays put.
-\par\vspace{.1cm}
-\textbf{Sensor ($B$):} reports 4 wall bits (N, E, S, W), each noisy with
-error $0.1$. Let $d$ be the number of mismatched bits at cell $x$:
-\[
-P(e\mid x) = 0.9^{\,4-d}\cdot 0.1^{\,d}
-\qquad
-\begin{array}{c|ccc}
-d & 0 & 1 & 2\\\hline
-P(e\mid x) & 0.656 & 0.073 & 0.008
-\end{array}
-\]
-\softbox{Hand calculation at $t=1$: sensor reports walls N, S}{%
-Four cells match all 4 bits ($d=0$): (0,1), (0,3), (2,3), (3,1). After
-normalizing, each gets $24\%$. Cell (0,2) has 1 mismatch, getting $2.7\%$.}
+\column{.53\textwidth}\softbox{Recursion (Sum)}{%
+$\alpha_t(j) = \big[\sum_i \alpha_{t-1}(i)\, a_{ij}\big]\, b_j(o_t)$\\[2pt]
+Same loop as Filtering without normalizing:
+\texttt{alpha = (alpha @ A) * B[:, e]}.}
+\column{.44\textwidth}\softbox{Complexity: $O(TN^2)$ vs $O(N^T)$}{%
+Folds exponential paths into a grid. At $T=16$: brute force
+$\approx 387$ ms vs Forward $\approx 0.04$ ms.}
 \end{columns}
 \note{%
-Emphasize: this is still the exact Predict-Update loop from Slide 1,
-just with 16 states instead of 2. Transition matrix A depends on the
-commanded action.}
+Walk across the trellis columns left to right just like SLP3 Appendix A:
+first initialize with pi * B, then compute Rain at t=2 by summing both
+incoming arrows and multiplying by emission 0.9. Run Part 2 in the
+notebook to show 0.1204 and the runtime benchmark.}
 \end{frame}
 
-% 15b (Grid robot - step by step, ~2 min)
-\begin{frame}{Grid Robot: Step-by-Step Predict and Update}
-\tagline{Numbers show $P(\text{robot at cell})$ in \%. Red border marks
-the true position.}
-\centering
-\includegraphics[width=\textwidth,height=.66\textheight,keepaspectratio]{%
-img/generated/grid_filtering_steps.png}
-\par\vspace{.05cm}
+% 15b (Viterbi Trellis - SLP3 style, ~2 min)
+\begin{frame}[fragile]{Viterbi Algorithm: Best Hidden Path via Backpointers}
+\tagline{Problem 2 (Decoding): find $\arg\max_{x_{1:T}} P(x_{1:T} \mid e_{1:T})$
+on the exact same trellis}
+\begin{center}
+\begin{tikzpicture}[
+  cell/.style={rounded corners=3pt,draw=Line,fill=Pale,
+    minimum width=2.05cm,minimum height=.68cm,align=center,
+    font=\scriptsize,inner sep=2pt}
+]
+% Column headers
+\node[font=\scriptsize\bfseries,text=Navy] at (0,2.10) {$t=1$ (U)};
+\node[font=\scriptsize\bfseries,text=Navy] at (3.3,2.10) {$t=2$ (U)};
+\node[font=\scriptsize\bfseries,text=Navy] at (6.6,2.10) {$t=3$ (No-U)};
+\node[font=\scriptsize\bfseries,text=Navy] at (9.55,2.10) {Backtrace};
+% Row labels
+\node[font=\small\bfseries,text=Navy,anchor=east] at (-1.2,1.38) {Rain};
+\node[font=\small\bfseries,text=Ink,anchor=east] at (-1.2,0) {Sun};
+% Viterbi nodes
+\node[cell,fill=Mint,draw=Teal,thick] (r1) at (0,1.38)
+  {$v_1(\mathrm{R})=\mathbf{0.450}$};
+\node[cell] (s1) at (0,0) {$v_1(\mathrm{S})=0.100$};
+\node[cell,fill=Mint,draw=Teal,thick] (r2) at (3.3,1.38)
+  {$v_2(\mathrm{R})=\mathbf{0.2835}$};
+\node[cell] (s2) at (3.3,0) {$v_2(\mathrm{S})=0.0270$};
+\node[cell] (r3) at (6.6,1.38) {$v_3(\mathrm{R})=0.0198$};
+\node[cell,fill=Mint,draw=Teal,thick] (s3) at (6.6,0)
+  {$v_3(\mathrm{S})=\mathbf{0.0680}$};
+\node[cell,fill=Cream,draw=GoldEdge,thick,minimum width=2.2cm,minimum height=.85cm]
+  (best) at (9.55,.69) {\textbf{Best path}\\$\mathbf{R \to R \to S}$};
+% Pruned edges
+\draw[arr,draw=Line,dashed] (s1) -- (r2);
+\draw[arr,draw=Line,dashed] (s1) -- (s2);
+\draw[arr,draw=Line,dashed] (s2) -- (r3);
+\draw[arr,draw=Line,dashed] (s2) -- (s3);
+% Non-winning backpointers from R
+\draw[arr,draw=Muted,thin] (r1) -- (s2);
+\draw[arr,draw=Muted,thin] (r2) -- (r3);
+% Winning path in bold Teal
+\draw[arr,draw=Teal,very thick] (r1) --
+  node[above,font=\tiny\bfseries,text=Teal]{from R} (r2);
+\draw[arr,draw=Teal,very thick] (r2) --
+  node[pos=.55,above,sloped,font=\tiny\bfseries,text=Teal]{from R} (s3);
+\draw[arr,draw=Teal,very thick] (s3.east) -- (best.west);
+\end{tikzpicture}
+\end{center}
+\vspace{.05cm}
 \begin{columns}[T,onlytextwidth]
-\column{.31\textwidth}\scriptsize
-\textbf{$t=1$:} 4 cells share N and S walls; still indistinguishable.
-\column{.33\textwidth}\scriptsize
-\textbf{$t=2$:} Predict shifts belief East by one cell. Only (3,2) has
-E and S walls, rising to $88\%$.
-\column{.31\textwidth}\scriptsize
-\textbf{$t=3$:} Step North; sensor detects only W wall. Cell (2,2)
-reaches $99\%$.
-\end{columns}
-\note{%
-Read column by column: top row is Predict, bottom row is Update. For
-instance, Predict for (3,2) at t=2: 0.24 x 0.8 (from (3,1)) + 0.003
-(blocked at (3,2)) = 0.195. Transition: 16 cells are tractable exactly,
-a 100 x 100 grid is not, motivating Particle Filtering.}
-\end{frame}
-
-% 16 (Slide 5 - 2 min)
-\begin{frame}[fragile]{Particle Filtering: When the State Space Is Too Large}
-\tagline{Robot on a $100\times100$ grid: $N = 10^4$ states, matrix $A$ has
-$10^8$ entries. Continuous coordinates cannot be enumerated.}
-\begin{columns}[T,onlytextwidth]
-\column{.40\textwidth}
-\softbox{Idea}{%
-Replace the probability table with $M$ particles. Each particle is a
-hypothesis \textit{"the robot is here"}. Dense clusters mean high
-probability.}
-\par\vspace{.12cm}
-\softbox{Cost}{%
-$O(M)$ per step, independent of map size. Demo uses $M = 200$.}
-\column{.57\textwidth}
-\small
-\begin{tabular}{@{}p{1.6cm}p{3.5cm}p{2.1cm}@{}}
-\toprule
-\textbf{Step} & \textbf{Action} & \textbf{Equivalent}\\
-\midrule
-Propagate & Move each particle by command plus noise & Predict\\
-Weight & $w_i = P(z \mid x_i)$: sensor match raises weight & Update\\
-Resample & Draw $M$ particles by $w_i$: duplicate high, drop low & Normalize\\
-\bottomrule
-\end{tabular}
-\end{columns}
-\vspace{.12cm}
+\column{.52\textwidth}
 \begin{lstlisting}
-particles += u + rng.normal(0, sigma_m, particles.shape)   # Propagate
-w = sensor_likelihood(particles, z); w /= w.sum()          # Weight
-particles = particles[rng.choice(M, size=M, p=w)]          # Resample
+v = pi * B[:, obs[0]]
+for e in obs[1:]:
+    scores = v[:, None] * A * B[:, e]
+    bp.append(scores.argmax(axis=0))
+    v = scores.max(axis=0)
 \end{lstlisting}
+\column{.45\textwidth}\softbox{Forward vs. Viterbi}{%
+Forward \textbf{sums} all paths for sequence likelihood $P(O)$; Viterbi
+takes \textbf{max} and follows backpointers for the single best state
+sequence.}
+\end{columns}
 \note{%
-Analogy: 200 people guess the robot's position. Those consistent with
-sensor measurements get duplicated; poor guesses are dropped. Highlight
-that these 3 steps mirror Predict, Update, Normalize.}
+Compare directly with the previous slide: exact same trellis, just
+replace sum with max and store argmax backpointers. Notice at t=2 Rain
+keeps 0.2835 instead of 0.3105, and backtracing from 0.0680 recovers
+Rain -> Rain -> Sun.}
+\end{frame}
+
+% 15c (Applying Forward + Viterbi: dishonest casino, ~2.5 min)
+\setsource{Durbin et al., Biological Sequence Analysis, Ch. 3}
+\begin{frame}{Applying Both: Catching a Loaded Die}
+\tagline{A casino secretly switches between a \textbf{fair} die and a
+\textbf{loaded} die ($P(6) = 0.5$). We only see the rolls. Notebook Part 2b.}
+\begin{columns}[T,onlytextwidth]
+\column{.31\textwidth}
+\headingline{Model}
+\scriptsize
+$X_t \in \{\text{Fair}, \text{Loaded}\}$,\; $E_t \in \{1,\dots,6\}$
+\par\vspace{.1cm}
+\begin{tabular}{@{}l|cc@{}}
+$A$ & Fair & Loaded \\\hline
+Fair & 0.95 & 0.05 \\
+Loaded & 0.10 & 0.90
+\end{tabular}
+\par\vspace{.1cm}
+$B$: Fair $\to$ each face $1/6$\\
+\phantom{$B$: }Loaded $\to$ six $0.5$, others $0.1$
+\par\vspace{.15cm}
+\softbox{Q1 (Forward): Is it cheating?}{\scriptsize
+$P(O\mid\lambda_{\text{cheat}}) = 7.4\times10^{-15}$\\
+$P(O\mid\lambda_{\text{fair}}) = 2.7\times10^{-16}$\\[2pt]
+Likelihood ratio $=\mathbf{27} \Rightarrow$ \textbf{cheating}.\\
+An ordinary sequence scores $0.26$: no evidence.}
+\column{.66\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=.45\textheight,keepaspectratio]{%
+img/generated/casino_decoding.png}
+\par\vspace{.1cm}
+\raggedright
+\softbox{Q2 (Viterbi): Which rolls were loaded?}{\scriptsize
+The best path marks rolls \textbf{7--16} as Loaded, matching the truth on
+all $20/20$ rolls. Filtering (blue) uses only the past, so it lags: it
+dips at roll 9 and is still above $0.5$ at roll 18. Viterbi uses the
+whole sequence.}
+\par\vspace{.08cm}
+\scriptsize Probabilities are around $10^{-15}$, so real code works in
+\textbf{log space} to avoid underflow.
+\end{columns}
+\note{%
+Same two algorithms, now answering real questions. Forward gives a score
+used to compare models, the basis of speech recognition (one HMM per
+word, pick the highest P(O)). Viterbi labels every time step, the basis
+of POS tagging and gene finding. Run Part 2b in the notebook.}
 \end{frame}
 
 % 17 (Slide 6 - 3 min)
+\setsource{CS188 SP25, Lec. 19}
 \begin{frame}{Demo: Robot Localization in a $10\,\mathrm{m}\times10\,\mathrm{m}$ Room}
 \tagline{Notebook \texttt{demo\_presenter2.ipynb}, Part 3}
 \centering
@@ -280,64 +375,6 @@ and stays stable as the robot moves.}
 Click Play on the animation and pause briefly so the class sees the
 particle cloud collapse onto the red star. Then set N\_PARTICLES = 20
 and re-run: too few particles cause jitter and potential tracking loss.}
-\end{frame}
-
-% 18 (Slide 7 - 1.5 min)
-\begin{frame}{Extension: Dynamic Bayesian Network (DBN)}
-\tagline{An HMM has one hidden variable and one sensor. Real-world systems
-often have several.}
-\begin{columns}[T,onlytextwidth]
-\column{.50\textwidth}
-\centering
-\begin{tikzpicture}[scale=.82,transform shape]
-\node[labeltext,anchor=east,font=\small\bfseries,text=Navy]
-  at (-.25,2.15) {HMM};
-\node[hidden,minimum size=7.6mm] (hx1) at (.85,2.65) {$X_t$};
-\node[hidden,minimum size=7.6mm] (hx2) at (3.25,2.65) {$X_{t+1}$};
-\node[obs,minimum width=8mm,minimum height=6.2mm]
-  (he1) at (.85,1.60) {$E_t$};
-\node[obs,minimum width=8mm,minimum height=6.2mm]
-  (he2) at (3.25,1.60) {$E_{t+1}$};
-\draw[arr](hx1)--(hx2);\draw[em](hx1)--(he1);\draw[em](hx2)--(he2);
-
-\draw[Line,dashed] (-1.2,1.10)--(4.2,1.10);
-
-\node[labeltext,anchor=east,font=\small\bfseries,text=Teal]
-  at (-.25,-.58) {DBN};
-\node[hidden,minimum size=8.2mm,font=\scriptsize]
-  (p1) at (.85,0) {$\mathrm{Pos}_t$};
-\node[hidden,minimum size=8.2mm,font=\scriptsize]
-  (v1) at (.85,-1.18) {$\mathrm{Vel}_t$};
-\node[hidden,minimum size=8.2mm,font=\scriptsize]
-  (p2) at (3.25,0) {$\mathrm{Pos}_{t+1}$};
-\node[hidden,minimum size=8.2mm,font=\scriptsize]
-  (v2) at (3.25,-1.18) {$\mathrm{Vel}_{t+1}$};
-\node[obs,minimum width=9mm,minimum height=5.8mm,font=\scriptsize]
-  (s1) at (1.95,.66) {Range};
-\node[obs,minimum width=9mm,minimum height=5.8mm,font=\scriptsize]
-  (s2) at (1.95,-1.84) {Compass};
-\draw[arr](p1)--(p2);\draw[arr](v1)--(v2);\draw[arr](v1)--(p2);
-\draw[em](p1)--(s1);\draw[em](v1)--(s2);
-\end{tikzpicture}
-\column{.47\textwidth}
-\headingline{What changes in the robot code?}
-\small
-\begin{itemize}
-\item Each particle also stores velocity: $(x, y) \to (x, y, v_x, v_y)$.
-\item Propagate: $\text{pos} \mathrel{+}= \text{vel}\cdot\Delta t$ + noise.
-\item Weight: multiply sensor likelihoods,
-$w = w_{\text{range}} \times w_{\text{compass}}$
-(conditionally independent given state).
-\end{itemize}
-The Propagate, Weight, Resample loop stays identical.
-\par\vspace{.1cm}
-\headingline{Applications}
-Autonomous driving, SLAM, speech recognition, ICU monitoring.
-\end{columns}
-\note{%
-Briefly show Part 4 in the notebook: just add vx, vy to the particle
-array and multiply w\_dist * w\_heading. No need to re-run the
-animation.}
 \end{frame}
 
 % 19 (Real-world applications overview, ~1 min)
@@ -368,114 +405,6 @@ Gene finding (GENSCAN)\\
 Once $X$, $E$, $P(X_{t+1}\mid X_t)$, and $P(E_t\mid X_t)$ are defined,
 the same inference algorithms apply directly.
 \note{%
-Read the table column by column: what is hidden, what is observed. The
-next two slides zoom into speech and GPS. Viterbi (most likely state
-sequence) is ready in Backup if asked.}
-\end{frame}
-
-% 20 (Speech recognition, ~1.5 min)
-\setsource{Rabiner (1989)}
-\begin{frame}{Real-World Example 1: Spoken Digit Recognition}
-\tagline{The user speaks a digit. The classifier decides between ``one'',
-``two'', and ``three''.}
-\centering
-\begin{tikzpicture}[
-  st/.style={hidden,minimum size=6.6mm,font=\scriptsize},
-  fr/.style={obs,minimum width=6.2mm,minimum height=5mm,font=\scriptsize},
-  loop/.style={-{Latex[length=1.6mm]},draw=Blue,thick,looseness=5}]
-% audio frames
-\node[labeltext,anchor=east,font=\scriptsize,text=Ink] at (-.35,1.9)
-  {\textbf{Audio}\\10 ms frames};
-\foreach \i in {1,...,8}{\node[fr] (f\i) at ({(\i-1)*.82},1.9) {$e_{\i}$};}
-% word HMM for "two"
-\node[labeltext,anchor=east,font=\scriptsize,text=Ink] at (-.35,.55)
-  {\textbf{HMM for ``two''}\\phonemes /t/ then /u:/,\\3 states each};
-\node[st] (b1) at (0,.55) {t$_1$};
-\node[st] (b2) at (1.1,.55) {t$_2$};
-\node[st] (b3) at (2.2,.55) {t$_3$};
-\node[st,fill=Mint] (a1) at (3.4,.55) {u$_1$};
-\node[st,fill=Mint] (a2) at (4.5,.55) {u$_2$};
-\node[st,fill=Mint] (a3) at (5.6,.55) {u$_3$};
-\foreach \u/\v in {b1/b2,b2/b3,b3/a1,a1/a2,a2/a3}{\draw[arr](\u)--(\v);}
-\foreach \s in {b1,b2,b3,a1,a2,a3}{\draw[loop] (\s.north west) to[out=110,in=70] (\s.north east);}
-% scoring
-\node[flowstep,minimum width=2.8cm,minimum height=.7cm,font=\scriptsize]
-  (m1) at (9.6,2.0) {$P(e_{1:T}\mid \text{``one''})$};
-\node[flowstep,minimum width=2.8cm,minimum height=.7cm,font=\scriptsize]
-  (m2) at (9.6,1.1) {$P(e_{1:T}\mid \text{``three''})$};
-\node[flowstep,minimum width=2.8cm,minimum height=.7cm,font=\scriptsize,fill=Mint]
-  (m3) at (9.6,.2) {$P(e_{1:T}\mid \text{``two''})$ highest};
-\draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m1.west);
-\draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m2.west);
-\draw[arr,draw=Muted] (f8.east) -- ++(.5,0) |- (m3.west);
-\end{tikzpicture}
-\par\vspace{.15cm}
-\begin{columns}[T,onlytextwidth]
-\column{.32\textwidth}\softbox{States \& observations}{%
-$X_t$: sub-phoneme position in the word. $E_t$: acoustic feature vector
-of frame $t$.}
-\column{.32\textwidth}\softbox{Model}{%
-Self-loops allow a phoneme to span multiple frames, adapting to fast or
-slow speakers.}
-\column{.32\textwidth}\softbox{Using Forward}{%
-One HMM per word. Compute $P(e_{1:T}\mid\text{word})$ via Forward and
-pick the highest.}
-\end{columns}
-\note{%
-This motivates why the Forward slide computes P(e\_{1:T}): to score and
-compare candidate word models. HMM speech systems dominated from the
-1980s until ~2010; neural models took over, though time-alignment ideas
-remain.}
-\end{frame}
-
-% 21 (GPS map matching, ~1.5 min)
-\setsource{Newson \& Krumm (2009)}
-\begin{frame}{Real-World Example 2: GPS Map Matching}
-\tagline{Urban GPS drifts by several meters. Is the car on the main road
-or the parallel frontage road?}
-\begin{columns}[T,onlytextwidth]
-\column{.50\textwidth}
-\centering
-\begin{tikzpicture}[x=.93cm,y=1cm]
-% roads
-\draw[line width=5pt,draw=Line] (0,1.6) -- (5.6,1.6);
-\draw[line width=5pt,draw=Line] (0,.6) -- (5.6,.6);
-\draw[line width=5pt,draw=Line] (3.6,-.4) -- (3.6,2.6);
-\node[labeltext,anchor=west] at (5.65,1.6) {Main road};
-\node[labeltext,anchor=west] at (5.65,.6) {Frontage road};
-\node[labeltext,anchor=south] at (3.6,2.6) {Intersection};
-% true path on frontage road then turning up
-\draw[-{Latex[length=2mm]},very thick,draw=Teal,dashed]
-  (.3,.6) -- (3.6,.6) -- (3.6,2.4);
-% gps points
-\foreach \x/\y/\k in {.5/1.05/1,1.4/.95/2,2.3/1.2/3,3.15/.85/4,3.85/1.45/5,3.4/2.2/6}{
-  \fill[Gold] (\x,\y) circle (2.6pt);
-  \draw[Ink] (\x,\y) circle (2.6pt);
-  \node[font=\tiny,anchor=south] at (\x,\y+.06) {\k};}
-\end{tikzpicture}
-\par\vspace{.05cm}
-\scriptsize
-\textcolor{Gold!80!black}{\textbf{Yellow dots}}: raw GPS fixes.\quad
-\textcolor{Teal}{\textbf{Dashed line}}: true path.\\
-Points 1--4 lie between both roads: single points alone cannot tell
-which road the vehicle is on.
-\column{.47\textwidth}
-\softbox{$X_t$ and $E_t$}{%
-$X_t$: true road segment. $E_t$: noisy GPS coordinates at time $t$.}
-\par\vspace{.1cm}
-\softbox{Emission $P(E_t\mid X_t)$}{%
-Gaussian in distance from the GPS fix to the road segment: closer means
-more likely.}
-\par\vspace{.1cm}
-\softbox{Transition $P(X_{t+1}\mid X_t)$}{%
-Vehicles only switch roads at valid connections, and map path length must
-match GPS step distance.}
-\par\vspace{.1cm}
-\small Points 5 and 6 reveal a turn at the intersection; working backward,
-points 1--4 match only the frontage road.
-\end{columns}
-\note{%
-This is map matching, used by navigation and ride-hailing apps to track
-live location and trip distance. Online tracking uses Filtering;
-post-trip smoothing uses Viterbi for the most likely route.}
+Read the table column by column: what is hidden, what is observed.
+Viterbi (most likely state sequence) is ready in Backup if asked.}
 \end{frame}
